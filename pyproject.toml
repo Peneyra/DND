@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dmkit"
+version = "0.1.0"
+description = "Deterministic DM tooling for the Port Dunwyd D&D world"
+requires-python = ">=3.10"
+dependencies = ["pyyaml>=6", "jsonschema>=4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+dm = "dmkit.cli:main"
+
+[tool.setuptools]
+packages = ["dmkit"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

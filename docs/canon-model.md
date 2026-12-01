@@ -43,7 +43,7 @@ Write reactions as conditionals ("if X dies", "if betrayed") so they stay true i
 1. At the end of a session, the DM (Claude in chat, or Aevix at the table) writes a lore delta to `campaigns/<name>/lore-deltas/NNNN.yaml` with status `proposed`.
 2. Aevix approves or rejects each delta.
 3. Approved changes are applied to `world/` and the delta is marked `applied`.
-4. `tools/validate.py` must pass before anything merges.
+4. `dm validate` must pass before anything merges.
 
 ## Conflicts
 

@@ -27,5 +27,5 @@ When play goes beyond the written material, improvise. Anything new that would b
 1. Write `campaigns/chat/sessions/NNNN.md`: what happened, decisions, open threads.
 2. Update `campaigns/chat/campaign.yaml`: flags, NPC status, scenario progress, location.
 3. Write `campaigns/chat/lore-deltas/NNNN.yaml` with status `proposed`.
-4. Run `python tools/validate.py`.
+4. Run `dm validate`.
 5. Open a pull request for Aevix to review. Canon changes apply only after approval.

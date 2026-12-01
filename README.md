@@ -12,17 +12,33 @@ world/          Canon: setting, regions, NPCs (see docs/canon-model.md)
 scenarios/      Content: adventure modules
 campaigns/      Campaign state, one folder per group (chat/ is Mode 1, _template/ for new tables)
 schemas/        JSON Schemas for all data
-tools/          validate.py (run before every commit), migrate_legacy.py (one-off)
+dmkit/          The DM tool: dice, sessions, scenario state, lore deltas, validation
+tests/          pytest suite
+tools/          migrate_legacy.py (one-off)
 docs/           canon-model.md, dm-guide.md
 webapp/         Streamlit prototype for Mode 2 (character creation, DM editor, initiative)
 legacy/         Original ChatGPT-era files, kept for reference
 ```
 
-## Validate
+## The DM tool (`dm`)
 
 ```
-pip install pyyaml jsonschema
-python tools/validate.py
+pip install -e ".[dev]"
+dm validate                                   # check all data
+dm campaign new thursday --dm Aevix           # copy campaigns/_template
+dm session start thursday                     # opens session 1 with a random seed
+dm scenario start thursday 1
+dm scenario status thursday 1                 # which tasks are ready, blocked, or need a DM call
+dm roll thursday "d20+5 adv" --who Brandon --why "Stealth"
+dm task complete thursday 1 0                 # records progress and sets the task's flags
+dm flag thursday warehouse_located
+dm npc thursday kaelthorn dead                # campaign outcome; canon is untouched
+dm ruling thursday "Crates count as half cover"
+dm session end thursday                       # writes the summary and a blank lore delta
+dm session replay thursday 1                  # re-derives every roll from the seed
+dm lore apply thursday 0001                   # applies an approved delta to canon
 ```
 
-GitHub Actions runs the same check on every push and pull request.
+Every roll comes from the session seed plus the roll number, so a session can be replayed exactly. Everything that happens goes to `campaigns/<id>/sessions/NNNN.events.jsonl`.
+
+GitHub Actions runs `dm validate` and the tests on every push and pull request.

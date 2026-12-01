@@ -1,6 +1,6 @@
 """Validate every data file against its schema and check cross-references.
 
-Usage: python tools/validate.py   (exit code 1 on any error)
+Usage: dm validate   (or python -m dmkit.validate; exit code 1 on any error)
 """
 import json
 import sys
@@ -9,18 +9,20 @@ from pathlib import Path
 import yaml
 from jsonschema import Draft202012Validator
 
-ROOT = Path(__file__).resolve().parent.parent
+from .paths import find_root
+
 
 
 def load(p):
     return yaml.safe_load(p.read_text(encoding="utf-8"))
 
 
-def schema(name):
-    return Draft202012Validator(json.loads((ROOT / "schemas" / f"{name}.schema.json").read_text()))
+def schema(root, name):
+    return Draft202012Validator(json.loads((root / "schemas" / f"{name}.schema.json").read_text()))
 
 
-def main():
+def run(root: Path | None = None) -> list[str]:
+    ROOT = root or find_root()
     errors = []
 
     def check(validator, path):
@@ -41,7 +43,7 @@ def main():
         except yaml.YAMLError as e:
             errors.append(f"{p.relative_to(ROOT)}: invalid YAML: {e}")
 
-    npc_v = schema("npc")
+    npc_v = schema(ROOT, "npc")
     npcs = {}
     for p in sorted((ROOT / "world/npcs").glob("*.yaml")):
         d = check(npc_v, p)
@@ -55,7 +57,7 @@ def main():
             if r.get("with") not in npcs:
                 errors.append(f"world/npcs/{nid}.yaml: relationship with unknown NPC '{r.get('with')}'")
 
-    sc_v = schema("scenario")
+    sc_v = schema(ROOT, "scenario")
     ids = set()
     for p in sorted((ROOT / "scenarios").glob("scene-*.yaml")):
         d = check(sc_v, p)
@@ -71,8 +73,8 @@ def main():
         if len(task_ids) != len(set(task_ids)):
             errors.append(f"{p.relative_to(ROOT)}: duplicate taskId")
 
-    camp_v = schema("campaign")
-    delta_v = schema("lore-delta")
+    camp_v = schema(ROOT, "campaign")
+    delta_v = schema(ROOT, "lore-delta")
     for cdir in sorted((ROOT / "campaigns").iterdir()):
         if not cdir.is_dir():
             continue
@@ -86,12 +88,19 @@ def main():
         for p in sorted((cdir / "lore-deltas").glob("*.yaml")) if (cdir / "lore-deltas").exists() else []:
             check(delta_v, p)
 
+    run.summary = f"{len(npcs)} NPCs, {len(ids)} scenarios"
+    return errors
+
+
+def main() -> int:
+    errors = run()
     if errors:
         print("\n".join(errors))
         print(f"\n{len(errors)} error(s)")
-        sys.exit(1)
-    print(f"OK: {len(npcs)} NPCs, {len(ids)} scenarios")
+        return 1
+    print(f"OK: {run.summary}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

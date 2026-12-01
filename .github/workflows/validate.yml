@@ -1,12 +1,13 @@
 name: validate
 on: [push, pull_request]
 jobs:
-  validate:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pyyaml jsonschema
-      - run: python tools/validate.py
+      - run: pip install -e ".[dev]"
+      - run: dm validate
+      - run: pytest -q
