@@ -165,10 +165,15 @@ npc_templates:
       phys_desc: A towering and heavily armored warrior with battle scars and a fearsome glare.
     specialInstructions: For variation, adjust weapon choices, armor engravings, or add unique battle
       scars to differentiate elite guards.
+dm_flags:
+- flag: callaghan_evidence
+  when: Set by the DM if the adventurers connect Admiral Callaghan to the Barren Jackals (task 5 results).
 tasks:
 - taskId: 0
   initialConditions: The adventurer is present at Ye Ol' Fiddle, the local tavern frequented by dockworkers
     and traders.
+  requires:
+  - heard_raid_rumor
   events:
   - The adventurer overhears conversations about a recent river raid.
   - They pick up rumors that the Riverines handled the aftermath and are currently managing the situation
@@ -180,8 +185,12 @@ tasks:
     results:
     - The adventurer is directed to the local Riverine office, where they can seek more information.
     - The local Riverine office becomes available as a location to visit.
+  sets:
+  - riverine_office_known
 - taskId: 1
   initialConditions: The adventurer arrives at the Riverine office.
+  requires:
+  - riverine_office_known
   events:
   - The adventurer witnesses the disciplined coordination of the militia as reports are compiled and patrols
     reassigned.
@@ -198,9 +207,13 @@ tasks:
       of the Barren Jackals.
     results: The adventurer gains critical knowledge of the raiders and their possible connections, paving
       the way for deeper investigation.
+  sets:
+  - jackals_structure_known
 - taskId: 2
   initialConditions: The adventurer decides to investigate further into the location of the Barren Jackals'
     hideout.
+  requires:
+  - jackals_structure_known
   events:
   - The adventurer speaks with traders, hunters, and those familiar with the northern barrens, piecing
     together scattered reports of past attacks.
@@ -213,8 +226,12 @@ tasks:
     requiredConditions: The adventurer successfully locates the Barren Jackals' hideout.
     results: The adventurer now stands at the entrance of the Barren Jackals' stronghold, ready to decide
       how to proceed with the confrontation.
+  sets:
+  - jackals_hideout_found
 - taskId: 3
   initialConditions: The adventurer successfully tracks the Barren Jackals to their stronghold.
+  requires:
+  - jackals_hideout_found
   events:
   - The adventurer observes the encampment, hidden within the rocky terrain and partially abandoned with
     many raiders out on a raid.
@@ -228,8 +245,12 @@ tasks:
   completionInstructions:
     requiredConditions: The adventurers find Kaelthorn.
     results: When Kaelthorn detects the adventurers, he engages the adventurers in discussion.
+  sets:
+  - kaelthorn_found
 - taskId: 4
   initialConditions: The adventurer confronts Kaelthorn, the warlord of the Barren Jackals.
+  requires:
+  - kaelthorn_found
   events:
   - Kaelthorn initially entertains a conversation but remains hostile and condescending.
   - 'The adventurer has three options: negotiate, attack head-on, or goad Kaelthorn into a one-on-one
@@ -244,8 +265,12 @@ tasks:
   completionInstructions:
     requiredConditions: The adventurer defeats Kaelthorn or forces him to surrender.
     results: With Kaelthorn defeated, Garrik the Hound becomes an available NPC and approaches the adventurers.
+  sets:
+  - kaelthorn_defeated
 - taskId: 5
   initialConditions: Kaelthorn has been defeated, and the adventurers remain in the Barren Jackals' stronghold.
+  requires:
+  - kaelthorn_defeated
   events:
   - Garrik the Hound, Kaelthorn’s second-in-command, enters the chambers after Kaelthorn’s defeat.
   - Unlike Kaelthorn, Garrik is willing to negotiate and sees an opportunity to reshape the Barren Jackals.
@@ -259,9 +284,13 @@ tasks:
     - The Barren Jackals are no longer aggressive towards the adventurers.
     - If the adventurers were able to connect Admiral Callaghan to the operations of the Barren Jackals,
       then Admiral Callaghan becomes an available NPC at the military headquarters.
+  sets:
+  - garrik_resolved
 - taskId: 6
   initialConditions: The adventurers have gathered evidence against Admiral Callaghan and are ready to
     confront him at the military headquarters.
+  requires:
+  - callaghan_evidence
   events:
   - The adventurers arrive at the military headquarters, where Callaghan is engaged in strategic meetings.
   - 'They must decide how to approach: request an official audience, ambush him privately, or leak the
@@ -282,3 +311,5 @@ tasks:
       leadership to the Riverines.
     - If Callaghan survives and remains in power, he will actively work against the adventurers in the
       future.
+  sets:
+  - callaghan_resolved
