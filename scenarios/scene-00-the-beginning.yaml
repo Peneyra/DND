@@ -8,6 +8,7 @@ npcs:
 tasks:
 - taskId: 1
   initialConditions: null
+  requires: []
   events:
   - The adventurer wakes up in a private booth in Ye Ol' Fiddle with no recollection of how they got there.
     They were found unconscious by Elias in the sailors quarters. Elias took pity on the adventurers,
@@ -28,9 +29,23 @@ tasks:
       - group: By the stage
         discussion: A barge was raided upriver. The riverines arrived just in time to rescue the barge.  What
           a bunch of heroes
+  sets:
+  - recovered_at_fiddle
 - taskId: 2
   initialConditions: The adventurer focuses on the conversation the group by the door is having
+  requires:
+  - recovered_at_fiddle
   events: Initiate scenario with id_scene 1.
+  sets:
+  - heard_warehouse_rumor
+  starts:
+  - 1
 - taskId: 3
   initialConditions: The adventurer focuses on the conversation the group by the stage is having
+  requires:
+  - recovered_at_fiddle
   events: Initiate scenario with id_scene 2.
+  sets:
+  - heard_raid_rumor
+  starts:
+  - 2

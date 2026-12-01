@@ -4,7 +4,8 @@ A task is available when its scenario is active, it isn't complete, and either
   - it declares `requires` flags and all are set, or
   - it declares no `requires` and its prose initialConditions need a DM call.
 Prose-only tasks are reported as "needs DM check" so the tool never guesses.
-Completing a task records it, sets its `sets` flags, and logs the event.
+Completing a task records it, sets its `sets` flags, activates any `starts`
+scenarios, and logs the event. A blocked task can't be completed.
 """
 from __future__ import annotations
 
@@ -68,12 +69,25 @@ def complete_task(repo: Repo, cid: str, sid: int, tid: int) -> list[str]:
     if tid in prog["completed_tasks"]:
         raise RuntimeError(f"task {tid} already complete")
     prog["completed_tasks"].append(tid)
+    missing = [f for f in task.get("requires", []) if f not in (camp.get("flags") or [])]
+    if missing:
+        raise RuntimeError(f"task {tid} is blocked; missing flags {missing}")
     new_flags = [f for f in task.get("sets", []) if f not in (camp.get("flags") or [])]
     camp["flags"] = list(camp.get("flags") or []) + new_flags
     if all(t["taskId"] in prog["completed_tasks"] for t in sc["tasks"]):
         prog["status"] = "complete"
+    started = []
+    for nxt in task.get("starts", []):
+        repo.scenario(nxt)
+        p2 = _progress(camp, nxt)
+        if p2["status"] == "not_started":
+            p2["status"] = "active"
+            started.append(nxt)
     repo.save_campaign(camp)
-    Session(repo, cid).log({"type": "task_complete", "scenario": sid, "task": tid, "flags_set": new_flags})
+    session = Session(repo, cid)
+    session.log({"type": "task_complete", "scenario": sid, "task": tid, "flags_set": new_flags})
+    for nxt in started:
+        session.log({"type": "scenario_start", "scenario": nxt, "via": f"scenario {sid} task {tid}"})
     return new_flags
 
 
