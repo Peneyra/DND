@@ -1,0 +1,61 @@
+# Canon NPC. First appears in scenario 2.
+id: ronan-kessler
+name: Ronan 'Red' Kessler
+aliases:
+- Red
+classtype: Rogue
+level: 2
+race: half-elf
+background: Survivor and former deckhand
+alignment: chaotic good
+backstory:
+- One of the few survivors of a past raid, Ronan is shaken but determined to uncover who is behind the
+  attacks.
+- With a history of smuggling, he knows the ins and outs of illicit dealings along the river.
+- His keen eye for deception allows him to identify those who operate in the shadows of Port Dunwyd.
+- While wary of authority, he seeks allies who can help him unravel the mystery surrounding the raids.
+xp: 0
+stats:
+  str: 11
+  dex: 16
+  con: 12
+  int: 14
+  wis: 10
+  cha: 13
+appearance:
+  age: 29
+  height: 5.7
+  height_unit: feet
+  weight: 160
+  eyes: green
+  skin: light
+  hair: red
+  phys_desc: A wiry and agile man with sharp features and an ever-watchful demeanor. He wears practical,
+    weather-worn clothing suited for life on the river.
+inventory:
+  bag_1:
+  - Lockpicks
+  - Weathered map of trade routes
+  - Small concealed dagger
+  - Flask of cheap rum
+  money:
+    pp: 0
+    ep: 2
+    gp: 25
+    sp: 15
+    cp: 50
+  equipment:
+  - Leather armor
+  - Short sword
+  - Dagger
+  abilities:
+    feats:
+    - Evasion
+    - Sneak Attack
+    - Cunning Action
+    skills:
+    - Deception
+    - Stealth
+    - Insight
+relationships: []
+canon_notes: []

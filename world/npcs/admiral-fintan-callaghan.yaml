@@ -1,0 +1,64 @@
+# Canon NPC. First appears in scenario 2.
+id: admiral-fintan-callaghan
+name: Admiral Fintan Callaghan
+classtype: Paladin
+level: 7
+race: human
+background: High-ranking Officer in the Riverines
+alignment: lawful evil
+backstory:
+- Callaghan is a cunning and politically adept officer who has climbed the ranks through manipulation
+  and tactical prowess.
+- He has secret dealings with the Barren Jackals, allowing controlled raids to bolster the necessity of
+  the Riverines' presence.
+- Despite his corruption, he is a skilled leader who commands respect and fear in equal measure.
+- If confronted, he will use every resource at his disposal to eliminate those who threaten his position.
+xp: 0
+stats:
+  str: 18
+  dex: 10
+  con: 16
+  int: 12
+  wis: 14
+  cha: 18
+appearance:
+  age: 52
+  height: 6.0
+  height_unit: feet
+  weight: 200
+  eyes: piercing blue
+  skin: pale
+  hair: graying black, neatly groomed
+  phys_desc: An imposing officer with a polished uniform, cold calculating eyes, and a demeanor of unwavering
+    authority.
+inventory:
+  bag_1:
+  - Official Riverine insignia
+  - Confidential strategic documents
+  - A concealed dagger with an ornate handle
+  money:
+    pp: 20
+    ep: 15
+    gp: 100
+    sp: 50
+    cp: 200
+  equipment:
+  - Full plate armor
+  - Rapier
+  - Crossbow
+  abilities:
+    feats:
+    - Divine Smite
+    - Aura of Protection
+    - Oath of Conquest
+    skills:
+    - Persuasion
+    - Intimidation
+    - Tactics
+    spells:
+    - Compelled Duel
+    - Shield of Faith
+    - Zone of Truth
+    - Wrathful Smite
+relationships: []
+canon_notes: []

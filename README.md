@@ -1,9 +1,44 @@
-Prerequisites:
-- Access to a generative AI program which can store and use files.  I use ChatGPT Plus (requires subscription).
+# DND
 
-Instructions:
-- Download the json files from the docs folder.
-- Edit the character file to define your character.
-- Upload the json files into the generative AI program
-- Direct the AI program to start a campeign and with which character.
-- Have fun!
+A homebrew D&D 5e world (Port Dunwyd and the Barrens) with two ways to play:
+
+- **Mode 1, chat:** Claude runs the game in claude.ai and Aevix plays. Sessions propose lore updates back to canon.
+- **Mode 2, table:** Aevix runs the game for a group using a local, deterministic DM tool built on the same data.
+
+## Layout
+
+```
+world/          Canon: setting, regions, NPCs (see docs/canon-model.md)
+scenarios/      Content: adventure modules
+campaigns/      Campaign state, one folder per group (chat/ is Mode 1, _template/ for new tables)
+schemas/        JSON Schemas for all data
+dmkit/          The DM tool: dice, sessions, scenario state, lore deltas, validation
+tests/          pytest suite
+tools/          migrate_legacy.py (one-off)
+docs/           canon-model.md, dm-guide.md
+webapp/         Streamlit prototype for Mode 2 (character creation, DM editor, initiative)
+legacy/         Original ChatGPT-era files, kept for reference
+```
+
+## The DM tool (`dm`)
+
+```
+pip install -e ".[dev]"
+dm validate                                   # check all data
+dm campaign new thursday --dm Aevix           # copy campaigns/_template
+dm session start thursday                     # opens session 1 with a random seed
+dm scenario start thursday 1
+dm scenario status thursday 1                 # which tasks are ready, blocked, or need a DM call
+dm roll thursday "d20+5 adv" --who Brandon --why "Stealth"
+dm task complete thursday 1 0                 # records progress and sets the task's flags
+dm flag thursday warehouse_located
+dm npc thursday kaelthorn dead                # campaign outcome; canon is untouched
+dm ruling thursday "Crates count as half cover"
+dm session end thursday                       # writes the summary and a blank lore delta
+dm session replay thursday 1                  # re-derives every roll from the seed
+dm lore apply thursday 0001                   # applies an approved delta to canon
+```
+
+Every roll comes from the session seed plus the roll number, so a session can be replayed exactly. Everything that happens goes to `campaigns/<id>/sessions/NNNN.events.jsonl`.
+
+GitHub Actions runs `dm validate` and the tests on every push and pull request.

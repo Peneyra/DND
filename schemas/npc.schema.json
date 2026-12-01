@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Canon NPC",
+  "type": "object",
+  "required": ["id", "name", "relationships"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+    "name": {"type": "string"},
+    "aliases": {"type": "array", "items": {"type": "string"}},
+    "relationships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["with", "bond", "source"],
+        "properties": {
+          "with": {"type": "string", "description": "id of another canon NPC"},
+          "bond": {"type": "string", "description": "What the relationship is, true in every campaign"},
+          "public": {"type": "boolean", "description": "Whether the relationship is commonly known"},
+          "reactions": {
+            "type": "object",
+            "description": "Conditional reactions, keyed by trigger, e.g. on_death, on_betrayal",
+            "additionalProperties": {"type": "string"}
+          },
+          "source": {"type": "string", "description": "Where this was established, e.g. campaigns/chat/sessions/0001"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "canon_notes": {
+      "type": "array",
+      "description": "Outcome-independent facts revealed in play",
+      "items": {
+        "type": "object",
+        "required": ["fact", "source"],
+        "properties": {"fact": {"type": "string"}, "source": {"type": "string"}},
+        "additionalProperties": false
+      }
+    }
+  }
+}

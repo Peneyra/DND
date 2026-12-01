@@ -1,0 +1,64 @@
+# Canon NPC. First appears in scenario 2.
+id: garrik-the-hound
+name: Garrik the Hound
+classtype: Druid
+level: 4
+race: half-orc
+background: Second-in-Command of the Barren Jackals
+alignment: neutral evil
+backstory:
+- Garrik has long served as the enforcer and strategist for the Barren Jackals, maintaining order among
+  the raiders.
+- Unlike Kaelthorn, he believes in discipline and careful planning rather than brute force.
+- He has grown weary of the warlord’s reckless leadership and sees an opportunity in Kaelthorn’s downfall.
+- Garrik understands that survival depends on adaptation, and he is willing to negotiate if it means securing
+  a future for himself and those who remain loyal to him.
+xp: 0
+stats:
+  str: 12
+  dex: 14
+  con: 13
+  int: 12
+  wis: 16
+  cha: 11
+appearance:
+  age: 36
+  height: 6.1
+  height_unit: feet
+  weight: 210
+  eyes: dark brown
+  skin: ashen gray
+  hair: black, tied back in a warrior’s knot
+  phys_desc: A broad-shouldered, scarred warrior with calculating eyes and a permanent scowl.
+inventory:
+  bag_1:
+  - Druidic focus carved from an ancient tree
+  - Hand-bound journal of herbal remedies
+  - Satchel of dried herbs and medicinal roots
+  money:
+    pp: 0
+    ep: 0
+    gp: 8
+    sp: 20
+    cp: 50
+  equipment:
+  - Hide armor
+  - Wooden staff
+  - Dagger
+abilities:
+  feats:
+  - Wild Shape
+  - Spellcasting
+  - Natural Recovery
+  skills:
+  - Nature
+  - Medicine
+  - Animal Handling
+  spells:
+  - Entangle
+  - Goodberry
+  - Thunderwave
+  - Cure Wounds
+  - Speak with Animals
+relationships: []
+canon_notes: []

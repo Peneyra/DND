@@ -1,0 +1,141 @@
+# Content: scenario module
+id: 1
+title: Port Dunwyd - Barge Docks
+starting_location: Port Dunwyd - Barge Docks
+difficulty: Suitable for Level 1 Adventurers
+background: Councilor Astrid Haavik, the Nordfjell traders' representative on the High-End Commerce seat
+  of the trade council, has covertly acquired a warehouse near the barge docks. Acting without the knowledge
+  or approval of the Trade Consortium, she aims to bypass the Arcanum's strict regulations by smuggling
+  fraudulent magical vanity items into the city. To avoid suspicion, Astrid plans to keep the warehouse
+  inactive for a month before slowly integrating the items into the market. She dismissed local workers,
+  replacing them with a controlled labor force, and coerced a minor police official to provide unmarked
+  security personnel. Despite these measures, suspicions have risen due to the presence of unfamiliar
+  guards and laborers. Shipments continue to arrive and be stored regularly, keeping the warehouse bustling
+  with activity while remaining closed to outsiders. Should the operation be discovered, the Trade Consortium
+  risks severe penalties, including confiscation of goods, financial sanctions, and loss of influence.
+  The dismissed dockworkers and locals remain wary of the activity, with their frustration growing as
+  the warehouse operates in secrecy.
+npcs:
+- captain-darius-locke
+- einar-voss
+- astrid-haavik
+npc_templates:
+  security:
+    guards: 16
+    description: The guards are professional but not elite, trained to follow orders without questioning
+      them. They wear unmarked leather armor and carry one melee weapon each. Their behavior is disciplined,
+      with a focus on deterring intrusions and maintaining a low profile to avoid attracting attention.
+    genericNPC:
+      name: Warehouse Guard
+      classtype: Fighter
+      level: 2
+      race: human
+      background: Hired Security
+      alignment: neutral
+      stats:
+        str: 14
+        dex: 12
+        con: 13
+        int: 10
+        wis: 11
+        cha: 9
+      equipment:
+        armor: Leather armor
+        weapons:
+        - Club
+        - Short sword
+        - Spear
+        - Mace
+        otherGear:
+        - Signal whistle
+      appearance:
+        age: 25
+        height: 5.8
+        height_unit: feet
+        weight: 170
+        eyes: brown
+        skin: tan
+        hair: black
+        phys_desc: A lean but sturdy figure with a no-nonsense demeanor.
+      specialInstructions: For variation, each guard should have only one weapon selected from their weapon
+        list. Adjust stats slightly (e.g., increase Dexterity by 1 or reduce Strength by 1) and change
+        hair or eye color to differentiate guards.
+  laborers:
+    count: 8
+    description: The laborers are a group of subdued individuals, possibly coerced into working at the
+      warehouse. They are dressed in simple, rugged clothes and carry an air of exhaustion and resignation.
+      They avoid eye contact and speak only when necessary.
+    genericNPC:
+      name: Warehouse Laborer
+      classtype: Commoner
+      level: 1
+      race: human
+      background: Indentured Worker
+      alignment: neutral
+      stats:
+        str: 11
+        dex: 10
+        con: 12
+        int: 10
+        wis: 9
+        cha: 8
+      equipment:
+        armor: None
+        tools:
+        - Cargo hooks
+        - Rope
+      appearance:
+        age: 30
+        height: 5.6
+        height_unit: feet
+        weight: 150
+        eyes: gray
+        skin: pale
+        hair: brown
+        phys_desc: A gaunt figure with calloused hands and tired eyes.
+      specialInstructions: For variation, adjust physical traits (e.g., height, weight, hair color) and
+        add small distinguishing features, such as scars or limps, to make each laborer feel unique.
+tasks:
+- taskId: 0
+  initialConditions: The adventurer shows interest in the conversation at Ye Ol' Fiddle.
+  events:
+  - The adventurer overhears a conversation between dockworkers discussing the recent dismissal of local
+    workers.
+  - One dockworker mentions that the warehouse has been unusually busy despite the lack of local employees.
+  - Another dockworker hints that the new guards at the warehouse are not from the town and act suspiciously.
+  completionInstructions:
+    requiredConditions: The adventurer decides to follow up on the information provided by the dockworkers.
+    results: The adventurer gains the location of the warehouse, becomes aware of the suspicious activity
+      surrounding it, and the warehouse becomes an available location for the adventurer to access.
+- taskId: 1
+  initialConditions: The adventurers arrive at the barge docks.
+  events:
+  - The adventurers see the bustling docks with workers moving goods and guards patrolling the area.
+  - A tall, elegant woman with platinum blonde hair is seen out front of the warehouse having a stern
+    conversation with a tall, wiry man wearing fine merchant's clothing. As the adventurers approach,
+    the conversation concludes, and the woman leaves the area briskly. She no longer visits the warehouse
+    or the barge docks after this.
+  - The adventurers notice a shipment being received at the warehouse. The laborers are unloading crates,
+    and this process lasts two hours, marking the beginning of the shipment cycle.
+  - Future shipments will continue to arrive every 12 hours, but unloading and storing crates will only
+    last two hours each time.
+  completionInstructions:
+    requiredConditions: The adventurers gain access to the warehouse.
+    results: The adventurers are now able to investigate the warehouse directly and observe its operations
+      firsthand.
+- taskId: 2
+  initialConditions: The adventurers gain access to the warehouse.
+  events:
+  - The adventurers step inside the warehouse and notice rows of crates stacked neatly along the walls.
+  - They observe laborers working under strict supervision, quickly finishing their tasks before retreating
+    to a common area.
+  - Hidden behind a concealed panel in the inner warehouse, the adventurers might discover the Gilded
+    Reliquary—a locked container holding a Staff of Charming and coded shipping documents that could be
+    used as evidence against those in charge of the operation.
+  - The adventurers will not be notified of the Gilded Reliquary unless they thoroughly search the inner
+    warehouse.
+  completionInstructions:
+    requiredConditions: The adventurers locate and investigate the Gilded Reliquary, or they complete
+      a thorough investigation of the warehouse.
+    results: The adventurers uncover key evidence about the smuggling operation and gain valuable items
+      that could turn the tide of their mission.

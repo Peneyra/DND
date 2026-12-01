@@ -1,0 +1,12 @@
+# How scenario tasks are structured and run
+task_conventions:
+- 'Scenarios are divided into tasks which are structured into three distinct phases: an ''initialCondition'',
+  ''events'', and ''completionInstructions''.'
+- Proceed through the tasks sequentially, verifying the 'initialConditions' are met, then incorporating
+  the 'events' and then executing the 'completionInstructions'.
+- Begin the 'Scenario' only after all aspects of the 'initialCondition' have been fully met.
+- '''completionInstructions'' have ''requiredConditions'' and ''results''.'
+- Once the 'requiredConditions' of the 'completionInstructions' are met, follow the instructions of the
+  'results'.
+- If the event requires initiation of a idScene which does not exist, prompt the player to provide that
+  information.

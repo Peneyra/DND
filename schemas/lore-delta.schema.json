@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Lore delta proposed at the end of a session, applied to canon after approval",
+  "type": "object",
+  "required": ["source", "status", "changes"],
+  "properties": {
+    "source": {"type": "string"},
+    "status": {"enum": ["proposed", "approved", "rejected", "applied"]},
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "target", "summary"],
+        "properties": {
+          "kind": {"enum": ["new_npc", "npc_relationship", "npc_note", "new_location", "region_note", "setting_note"]},
+          "target": {"type": "string", "description": "npc id, region id, or setting file"},
+          "summary": {"type": "string"},
+          "data": {"type": "object"}
+        }
+      }
+    }
+  }
+}
