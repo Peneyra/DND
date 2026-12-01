@@ -15,6 +15,11 @@ Examples
   dm session end chat
   dm session replay chat 1
   dm lore apply chat 0001
+  dm character new thursday brandon --name Brandon --player Sam --class rogue --race human \
+      --abilities 10,16,12,13,11,14 --hp 9 --ac 14
+  dm character show thursday brandon
+  dm check thursday brandon stealth --adv
+  dm hp thursday brandon -4
 """
 from __future__ import annotations
 
@@ -23,6 +28,7 @@ import shutil
 import sys
 
 from . import lore, scenario, validate
+from .characters import Characters, check_bonus, modifier, proficiency_bonus, SKILLS
 from .data import Repo
 from .session import Session, SessionError
 
@@ -126,6 +132,56 @@ def cmd_lore(args) -> int:
     return validate.main()
 
 
+def cmd_character(args) -> int:
+    chars = Characters(_repo(args), args.campaign)
+    if args.action == "list":
+        for cid in chars.ids():
+            c = chars.get(cid)
+            print(f"{cid}: {c['name']} ({c['race']} {c['class']} {c['level']}), HP {c['hp']['current']}/{c['hp']['max']}, played by {c['player']}")
+        return 0
+    if not args.id:
+        print("error: character id required", file=sys.stderr)
+        return 1
+    if args.action == "new":
+        scores = [int(x) for x in (args.abilities or "").split(",") if x.strip()]
+        if len(scores) != 6:
+            print("error: --abilities takes six scores: str,dex,con,int,wis,cha", file=sys.stderr)
+            return 1
+        missing = [k for k in ("name", "player", "cls", "race", "hp", "ac") if getattr(args, k) is None]
+        if missing:
+            print(f"error: missing {', '.join('--' + ('class' if m == 'cls' else m) for m in missing)}", file=sys.stderr)
+            return 1
+        abilities = dict(zip(("str", "dex", "con", "int", "wis", "cha"), scores))
+        chars.new(args.id, args.name, args.player, args.cls, args.race, abilities, args.hp, args.ac, args.level)
+        print(f"created campaigns/{args.campaign}/characters/{args.id}.yaml and added to party")
+        return validate.main()
+    c = chars.get(args.id)
+    pb = proficiency_bonus(c["level"])
+    print(f"{c['name']}, {c['race']} {c['class']} {c['level']} (player: {c['player']})")
+    print(f"HP {c['hp']['current']}/{c['hp']['max']}" + (f" +{c['hp']['temp']} temp" if c['hp'].get('temp') else "")
+          + f"   AC {c['ac']}   Proficiency +{pb}")
+    print("   ".join(f"{k.upper()} {v} ({modifier(v):+d})" for k, v in c["abilities"].items()))
+    profs = (c.get("proficiencies") or {}).get("skills") or []
+    shown = [f"{s.title()} {check_bonus(c, s)[0]:+d}" for s in SKILLS if s in [x.lower() for x in profs]]
+    print("Skills: " + (", ".join(shown) or "none"))
+    if c.get("conditions"):
+        print("Conditions: " + ", ".join(c["conditions"]))
+    return 0
+
+
+def cmd_check(args) -> int:
+    mode = "adv" if args.adv else "dis" if args.dis else None
+    r, label = Characters(_repo(args), args.campaign).check(args.char, args.what, mode, args.why)
+    print(f"{label}: {r}")
+    return 0
+
+
+def cmd_hp(args) -> int:
+    hp = Characters(_repo(args), args.campaign).adjust_hp(args.char, args.delta)
+    print(f"{args.char}: HP {hp['current']}" + (f" +{hp['temp']} temp" if hp.get("temp") else ""))
+    return 0
+
+
 def build() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dm", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -184,6 +240,36 @@ def build() -> argparse.ArgumentParser:
         x.add_argument("campaign")
         x.add_argument("text")
         x.set_defaults(fn=cmd_log(kind))
+
+    ch = sub.add_parser("character", help="create, list, or show player characters")
+    ch.add_argument("action", choices=["new", "list", "show"])
+    ch.add_argument("campaign")
+    ch.add_argument("id", nargs="?")
+    ch.add_argument("--name")
+    ch.add_argument("--player")
+    ch.add_argument("--class", dest="cls")
+    ch.add_argument("--race")
+    ch.add_argument("--abilities", help="six scores: str,dex,con,int,wis,cha")
+    ch.add_argument("--hp", type=int)
+    ch.add_argument("--ac", type=int)
+    ch.add_argument("--level", type=int, default=1)
+    ch.set_defaults(fn=cmd_character)
+
+    ck = sub.add_parser("check", help="roll a check or save from a character's sheet")
+    ck.add_argument("campaign")
+    ck.add_argument("char")
+    ck.add_argument("what", help="ability (dex), skill (stealth), or save ('dex save')")
+    g = ck.add_mutually_exclusive_group()
+    g.add_argument("--adv", action="store_true")
+    g.add_argument("--dis", action="store_true")
+    ck.add_argument("--why")
+    ck.set_defaults(fn=cmd_check)
+
+    hp = sub.add_parser("hp", help="damage (negative) or heal (positive) a character")
+    hp.add_argument("campaign")
+    hp.add_argument("char")
+    hp.add_argument("delta", type=int)
+    hp.set_defaults(fn=cmd_hp)
 
     lo = sub.add_parser("lore", help="apply an approved lore delta to canon")
     lo.add_argument("action", choices=["apply"])
