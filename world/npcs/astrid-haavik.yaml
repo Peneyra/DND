@@ -1,0 +1,55 @@
+# Canon NPC. First appears in scenario 1.
+id: astrid-haavik
+name: Astrid Haavik
+classtype: Bard
+level: 5
+race: human
+background: Ambitious Merchant and Smuggling Mastermind
+alignment: neutral evil
+backstory: Astrid Haavik is the representative of the Nordfjell traders who holds the High-End Commerce
+  seat on the trade council. She has orchestrated a smuggling operation to introduce fraudulent vanity
+  magical items into the high-end market while avoiding Arcanum oversight.
+xp: 0
+stats:
+  str: 10
+  dex: 14
+  con: 12
+  int: 16
+  wis: 13
+  cha: 18
+appearance:
+  age: 35
+  height: 5.7
+  height_unit: feet
+  weight: 140
+  eyes: blue
+  skin: light
+  hair: platinum blonde
+  phys_desc: An elegant and confident woman with piercing eyes and a commanding presence.
+inventory:
+  bag_1:
+  - Signet ring of the Nordfjell traders
+  - Personal ledger of trade dealings
+  - Concealed message scroll with coded instructions for Einar
+  money:
+    pp: 10
+    ep: 5
+    gp: 50
+    sp: 20
+    cp: 0
+  equipment:
+  - Ornate dagger
+  - High-end merchant attire
+  treasure: []
+abilities:
+  cantrips:
+  - Vicious Mockery
+  - Minor Illusion
+  spells:
+  - Charm Person
+  - Detect Thoughts
+  - Suggestion
+  feats:
+  - Inspiring Leader
+relationships: []
+canon_notes: []

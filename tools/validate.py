@@ -1,0 +1,97 @@
+"""Validate every data file against its schema and check cross-references.
+
+Usage: python tools/validate.py   (exit code 1 on any error)
+"""
+import json
+import sys
+from pathlib import Path
+
+import yaml
+from jsonschema import Draft202012Validator
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def load(p):
+    return yaml.safe_load(p.read_text(encoding="utf-8"))
+
+
+def schema(name):
+    return Draft202012Validator(json.loads((ROOT / "schemas" / f"{name}.schema.json").read_text()))
+
+
+def main():
+    errors = []
+
+    def check(validator, path):
+        try:
+            data = load(path)
+        except yaml.YAMLError as e:
+            errors.append(f"{path.relative_to(ROOT)}: invalid YAML: {e}")
+            return None
+        for err in validator.iter_errors(data):
+            loc = "/".join(str(x) for x in err.absolute_path) or "(root)"
+            errors.append(f"{path.relative_to(ROOT)} [{loc}]: {err.message}")
+        return data
+
+    # parse everything under world/ even without a schema
+    for p in sorted((ROOT / "world").rglob("*.yaml")):
+        try:
+            load(p)
+        except yaml.YAMLError as e:
+            errors.append(f"{p.relative_to(ROOT)}: invalid YAML: {e}")
+
+    npc_v = schema("npc")
+    npcs = {}
+    for p in sorted((ROOT / "world/npcs").glob("*.yaml")):
+        d = check(npc_v, p)
+        if isinstance(d, dict):
+            if d.get("id") != p.stem:
+                errors.append(f"{p.relative_to(ROOT)}: id '{d.get('id')}' must match file name")
+            npcs[d.get("id")] = d
+
+    for nid, d in npcs.items():
+        for r in d.get("relationships", []):
+            if r.get("with") not in npcs:
+                errors.append(f"world/npcs/{nid}.yaml: relationship with unknown NPC '{r.get('with')}'")
+
+    sc_v = schema("scenario")
+    ids = set()
+    for p in sorted((ROOT / "scenarios").glob("scene-*.yaml")):
+        d = check(sc_v, p)
+        if not isinstance(d, dict):
+            continue
+        if d.get("id") in ids:
+            errors.append(f"{p.relative_to(ROOT)}: duplicate scenario id {d.get('id')}")
+        ids.add(d.get("id"))
+        for ref in d.get("npcs", []):
+            if ref not in npcs:
+                errors.append(f"{p.relative_to(ROOT)}: unknown NPC '{ref}'")
+        task_ids = [t.get("taskId") for t in d.get("tasks", [])]
+        if len(task_ids) != len(set(task_ids)):
+            errors.append(f"{p.relative_to(ROOT)}: duplicate taskId")
+
+    camp_v = schema("campaign")
+    delta_v = schema("lore-delta")
+    for cdir in sorted((ROOT / "campaigns").iterdir()):
+        if not cdir.is_dir():
+            continue
+        cf = cdir / "campaign.yaml"
+        if cf.exists():
+            d = check(camp_v, cf)
+            if isinstance(d, dict):
+                for nid in (d.get("npc_status") or {}):
+                    if nid not in npcs:
+                        errors.append(f"{cf.relative_to(ROOT)}: npc_status for unknown NPC '{nid}'")
+        for p in sorted((cdir / "lore-deltas").glob("*.yaml")) if (cdir / "lore-deltas").exists() else []:
+            check(delta_v, p)
+
+    if errors:
+        print("\n".join(errors))
+        print(f"\n{len(errors)} error(s)")
+        sys.exit(1)
+    print(f"OK: {len(npcs)} NPCs, {len(ids)} scenarios")
+
+
+if __name__ == "__main__":
+    main()

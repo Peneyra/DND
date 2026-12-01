@@ -1,6 +1,7 @@
 {
     "characters": [
-        {"id_char": 1,
+        {
+            "id_char": 1,
             "player": "Seanster",
             "name": "Liam",
             "classtype": "bard",
@@ -60,7 +61,8 @@
                 "feats": []
             }
         },
-        {"id_char": 2,
+        {
+            "id_char": 2,
             "player": "Anthony",
             "name": "Brandon",
             "classtype": "rogue",

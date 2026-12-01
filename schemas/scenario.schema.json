@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scenario module",
+  "type": "object",
+  "required": ["id", "title", "starting_location", "npcs", "tasks"],
+  "properties": {
+    "id": {"type": "integer", "minimum": 0},
+    "title": {"type": "string"},
+    "starting_location": {"type": "string"},
+    "difficulty": {"type": "string"},
+    "background": {"type": ["string", "array"]},
+    "npcs": {"type": "array", "items": {"type": "string"}, "description": "ids of canon NPCs in world/npcs"},
+    "npc_templates": {"type": "object"},
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["taskId", "initialConditions", "events"],
+        "properties": {
+          "taskId": {"type": "integer"},
+          "initialConditions": {"type": ["string", "null"]},
+          "events": {"type": ["string", "array"]},
+          "completionInstructions": {
+            "type": "object",
+            "required": ["requiredConditions", "results"],
+            "properties": {
+              "requiredConditions": {"type": "string"},
+              "results": {"type": ["string", "array"]}
+            }
+          },
+          "requires": {"type": "array", "items": {"type": "string"}, "description": "Engine flags that must be set (planned)"},
+          "sets": {"type": "array", "items": {"type": "string"}, "description": "Engine flags set on completion (planned)"}
+        }
+      }
+    }
+  }
+}

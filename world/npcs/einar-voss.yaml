@@ -1,0 +1,50 @@
+# Canon NPC. First appears in scenario 1.
+id: einar-voss
+name: Einar Voss
+classtype: Rogue
+level: 3
+race: human
+background: Merchant Administrator and Warehouse Overseer
+alignment: lawful neutral
+backstory: Einar Voss is a stern but competent administrator who ensures shipments move on time and without
+  issue. He is absolutely loyal to Astrid Haavik, believing she will soon be the next High Trade Lord.
+xp: 0
+stats:
+  str: 10
+  dex: 16
+  con: 12
+  int: 14
+  wis: 11
+  cha: 13
+appearance:
+  age: 45
+  height: 5.9
+  height_unit: feet
+  weight: 160
+  eyes: gray
+  skin: pale
+  hair: black
+  phys_desc: A wiry man with sharp features and an air of precision and authority.
+inventory:
+  bag_1:
+  - Key ring to warehouse locks
+  - Coded shipping ledger
+  - Concealed poison vial
+  money:
+    pp: 0
+    ep: 0
+    gp: 15
+    sp: 5
+    cp: 0
+  equipment:
+  - Fine merchant's clothing
+  - Dagger
+  treasure: []
+abilities:
+  cantrips: []
+  spells: []
+  feats:
+  - Sneak Attack
+  - Cunning Action
+relationships: []
+canon_notes: []

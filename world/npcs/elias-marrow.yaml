@@ -1,0 +1,76 @@
+# Canon NPC. First appears in scenario 0.
+id: elias-marrow
+name: Elias 'Strings' Marrow
+aliases:
+- Strings
+classtype: Bard
+level: 2
+race: half-elf
+background: Wandering Musician
+alignment: chaotic good
+backstory: A talented yet secretive fiddle player who has an ear for gossip. While he enjoys entertaining,
+  he is also known to be involved in small-time smuggling and information brokering.
+xp: 0
+stats:
+  str: 10
+  dex: 14
+  con: 12
+  int: 13
+  wis: 11
+  cha: 16
+appearance:
+  age: 35
+  height: 5.1
+  height_unit: feet
+  weight: 170
+  eyes: green
+  skin: light
+  hair: silver
+  phys_desc: Lean with an easy smirk, always carrying his fiddle.
+inventory:
+  bag_1:
+  - Well-worn fiddle
+  - Set of dice
+  - Small concealed dagger
+  money:
+    pp: 0
+    ep: 0
+    gp: 10
+    sp: 25
+    cp: 30
+  equipment:
+  - Traveler’s cloak
+  - Simple leather armor
+  treasure: []
+abilities:
+  cantrips:
+  - Vicious Mockery
+  - Minor Illusion
+  spells:
+  - Charm Person
+  - Detect Magic
+  feats:
+  - Silver Tongue
+dailyRoutine:
+  morning:
+  - Leaves Ye Ol’ Fiddle early to roam the Sailor’s Quarter and Merchant District.
+  - Takes on various odd jobs, some legitimate (errands, delivery work, message running) and some dubious
+    (information brokering, gambling, low-level scams).
+  - Avoids guards and knows where not to be seen.
+  - If players look for Elias in the morning, they may overhear something shady or catch him mid-job.
+  afternoon:
+  - Wrapping up his side jobs, collecting payments, or avoiding heat if things go wrong.
+  - If a scenario disrupts his day, he may be missing from the tavern later.
+  - Otherwise, he heads back to Ye Ol’ Fiddle in the early afternoon, eating a meal at the bar—this is
+    the best time for players to talk to him casually before he’s distracted by his music.
+  evening:
+  - Plays his fiddle set for the tavern patrons.
+  - Socializes heavily afterward, drinking, talking, and gathering information.
+  - Best time to engage in deeper conversations—but only if players wait until his set is done.
+  lateNight:
+  - If the tavern is still busy, he lingers.
+  - If it’s clearing out, he retires for the night—but may still meet with 'business contacts' for after-hours
+    dealings.
+  - Never leaves town overnight unless a scenario forces it.
+relationships: []
+canon_notes: []

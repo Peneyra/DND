@@ -1,0 +1,10 @@
+# Copy this folder to campaigns/<name>/ to start a table campaign.
+id: CHANGE-ME
+mode: table
+dm: Aevix
+party: []
+flags: []
+npc_status: {}
+scenarios: {}
+location: Ye Ol' Fiddle, Port Dunwyd
+in_world_date: unset

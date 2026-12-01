@@ -1,0 +1,10 @@
+# Mode 1 campaign: Claude runs the game in claude.ai chat, Aevix plays.
+id: chat
+mode: chat
+dm: claude
+party: []
+flags: []
+npc_status: {}
+scenarios: {}
+location: Ye Ol' Fiddle, Port Dunwyd
+in_world_date: unset

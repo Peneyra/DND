@@ -1,0 +1,284 @@
+# Content: scenario module
+id: 2
+title: The River Raid Aftermath
+starting_location: Port Dunwyd - Riverside Encampment
+difficulty: Suitable for Level 1-2 Adventurers
+background:
+- For over a year, the Dynfren River has been plagued by periodic raids occurring every 1-2 weeks.
+- The Riverines, tasked with defending trade along the river, have consistently repelled these attacks,
+  reinforcing their image as heroes.
+- The latest raid was routine, identical to previous raids, with the Riverines once again claiming an
+  effortless victory.
+- The adventurers now have an opportunity to uncover the truth behind the attacks and the forces truly
+  pulling the strings. If they probe into the matter, they will be directed to the local Riverine office,
+  where further inquiries can be made.
+npcs:
+- captain-elira-vos
+- ronan-kessler
+- kaelthorn
+- garrik-the-hound
+- admiral-fintan-callaghan
+npc_templates:
+  riverine-guard:
+    name: Riverine Guard
+    classtype: Fighter
+    level: 2
+    race: human
+    background: Military Patrol
+    alignment: lawful neutral
+    stats:
+      str: 14
+      dex: 12
+      con: 13
+      int: 10
+      wis: 11
+      cha: 9
+    equipment:
+      armor: Chain shirt
+      weapons:
+      - Spear
+      - Short sword
+      - Crossbow
+      otherGear:
+      - Signal horn
+      - Riverine patrol badge
+    appearance:
+      age: 27
+      height: 5.9
+      height_unit: feet
+      weight: 175
+      eyes: blue
+      skin: tan
+      hair: black
+      phys_desc: A well-disciplined soldier with a rigid posture and sharp gaze.
+    specialInstructions: Each guard should have only one primary weapon from their weapon list. Adjust
+      stats slightly (e.g., +1 Dex or -1 Str) and modify eye/hair color for variety.
+  barren-jackal-raider:
+    name: Barren Jackal Raider
+    classtype:
+    - Fighter
+    - Barbarian
+    - Druid
+    level: 2
+    race: half-orc
+    background: Raider
+    alignment: chaotic evil
+    stats:
+      str: 15
+      dex: 13
+      con: 14
+      int:
+      - 8
+      - 10
+      wis:
+      - 10
+      - 12
+      cha:
+      - 9
+      - 10
+    equipment:
+      armor: Hide armor
+      weapons:
+      - Handaxe
+      - Greatclub
+      - Dagger
+      - Quarterstaff
+      - Scimitar
+      otherGear:
+      - Small pouch of stolen goods
+      - Herbal pouch
+      - Bone charms
+    appearance:
+      age: 32
+      height: 6.1
+      height_unit: feet
+      weight: 210
+      eyes: yellow
+      skin: grayish-green
+      hair: dark brown
+      phys_desc: A burly figure covered in crude tattoos, wielding weapons with reckless aggression.
+    specialInstructions: For variation, modify scars, choose a random class, weapon choices, stat choices,
+      or tribal markings to distinguish different raiders.
+  barren-jackal-scout:
+    name: Barren Jackal Scout
+    classtype: Rogue
+    level: 2
+    race: goblin
+    background: Scout
+    alignment: chaotic evil
+    stats:
+      str: 10
+      dex: 16
+      con: 12
+      int: 11
+      wis: 12
+      cha: 8
+    equipment:
+      armor: Leather armor
+      weapons:
+      - Shortbow
+      - Dagger
+      otherGear:
+      - Spyglass
+      - Poisoned arrows
+    appearance:
+      age: 24
+      height: 4.3
+      height_unit: feet
+      weight: 90
+      eyes: green
+      skin: sallow
+      hair: none
+      phys_desc: A wiry and quick-footed goblin with keen eyes and a mischievous grin.
+    specialInstructions: For variety, modify scouting tools and eye colors. Some may have scars or missing
+      fingers from past encounters.
+  barren-jackal-elite-guard:
+    name: Barren Jackal Elite Guard
+    classtype: Fighter
+    level: 4
+    race: orc
+    background: Personal Guard
+    alignment: chaotic evil
+    stats:
+      str: 17
+      dex: 12
+      con: 15
+      int: 9
+      wis: 11
+      cha: 10
+    equipment:
+      armor: Half plate armor
+      weapons:
+      - Greatsword
+      - Battleaxe
+      otherGear:
+      - Tribal insignia
+      - Engraved gauntlets
+    appearance:
+      age: 38
+      height: 6.4
+      height_unit: feet
+      weight: 250
+      eyes: red
+      skin: dark gray
+      hair: black, tied into braids
+      phys_desc: A towering and heavily armored warrior with battle scars and a fearsome glare.
+    specialInstructions: For variation, adjust weapon choices, armor engravings, or add unique battle
+      scars to differentiate elite guards.
+tasks:
+- taskId: 0
+  initialConditions: The adventurer is present at Ye Ol' Fiddle, the local tavern frequented by dockworkers
+    and traders.
+  events:
+  - The adventurer overhears conversations about a recent river raid.
+  - They pick up rumors that the Riverines handled the aftermath and are currently managing the situation
+    at their local office.
+  - Dockworkers discuss how the attacks have been happening frequently but are always repelled successfully
+    by the Riverines.
+  completionInstructions:
+    requiredConditions: The adventurer decides to look further into the matter.
+    results:
+    - The adventurer is directed to the local Riverine office, where they can seek more information.
+    - The local Riverine office becomes available as a location to visit.
+- taskId: 1
+  initialConditions: The adventurer arrives at the Riverine office.
+  events:
+  - The adventurer witnesses the disciplined coordination of the militia as reports are compiled and patrols
+    reassigned.
+  - Captain Elira Vos is overseeing security measures, ensuring peak efficiency from her unit.
+  - The office exudes professionalism, with every soldier performing their duties with precision.
+  - Captain Vos acknowledges the adventurer and provides insight into the patterns of recent attacks.
+  - She reveals that the raiders, known as the Barren Jackals, appear to be unusually well-organized.
+  - Through discussions with Riverine officers, the adventurer begins to piece together the identity of
+    the Barren Jackals and their northern origins.
+  - With Captain Vos’s blessing or through their own initiative, they set out toward the northern barrens
+    to track the raiders.
+  completionInstructions:
+    requiredConditions: The adventurer gathers enough information to understand the structure and operations
+      of the Barren Jackals.
+    results: The adventurer gains critical knowledge of the raiders and their possible connections, paving
+      the way for deeper investigation.
+- taskId: 2
+  initialConditions: The adventurer decides to investigate further into the location of the Barren Jackals'
+    hideout.
+  events:
+  - The adventurer speaks with traders, hunters, and those familiar with the northern barrens, piecing
+    together scattered reports of past attacks.
+  - While searching the barrens, the adventurer discovers physical clues—abandoned campsites, discarded
+    weapons, and tracks—that provide insight into the Barren Jackals' movements.
+  - Through gathered intelligence, they determine the likely location of the Barren Jackals' hidden encampment.
+  - Navigating the harsh terrain, the adventurer follows faint traces of the raiders' movements, avoiding
+    scouts stationed along the outskirts of the warlord’s territory.
+  completionInstructions:
+    requiredConditions: The adventurer successfully locates the Barren Jackals' hideout.
+    results: The adventurer now stands at the entrance of the Barren Jackals' stronghold, ready to decide
+      how to proceed with the confrontation.
+- taskId: 3
+  initialConditions: The adventurer successfully tracks the Barren Jackals to their stronghold.
+  events:
+  - The adventurer observes the encampment, hidden within the rocky terrain and partially abandoned with
+    many raiders out on a raid.
+  - Scattered campfires and distant shouting signal the presence of those who remain behind.
+  - 'The adventurer decides on an approach: stealth, diplomacy, or a direct assault.'
+  - Carefully navigating the stronghold, they uncover evidence of the Jackals' operations, including prisoners,
+    stolen cargo, and secret correspondence hinting at Riverine involvement.
+  - The adventurer learns of Kaelthorn, the warlord of the Barren Jackals, who they should engage.
+  - The adventurer collect information of Kaelthorn's whereabouts. He is in his audience chambers and
+    the adventurers make their way to his audience chambers to engage him.
+  completionInstructions:
+    requiredConditions: The adventurers find Kaelthorn.
+    results: When Kaelthorn detects the adventurers, he engages the adventurers in discussion.
+- taskId: 4
+  initialConditions: The adventurer confronts Kaelthorn, the warlord of the Barren Jackals.
+  events:
+  - Kaelthorn initially entertains a conversation but remains hostile and condescending.
+  - 'The adventurer has three options: negotiate, attack head-on, or goad Kaelthorn into a one-on-one
+    duel.'
+  - If the adventurer chooses negotiation, Kaelthorn ultimately deems them a threat and initiates combat.
+  - If the adventurer attacks head-on, Kaelthorn and his personal guards retaliate fiercely.
+  - If the adventurer successfully goads Kaelthorn into a duel, he accepts, forcing a battle without the
+    support of his guards.
+  - If more than one adventurer attacks Kaelthorn during the duel, his guards attack.
+  - During the battle, Kaelthorn uses brute force and intimidation to dominate his foes, making use of
+    his surroundings where possible.
+  completionInstructions:
+    requiredConditions: The adventurer defeats Kaelthorn or forces him to surrender.
+    results: With Kaelthorn defeated, Garrik the Hound becomes an available NPC and approaches the adventurers.
+- taskId: 5
+  initialConditions: Kaelthorn has been defeated, and the adventurers remain in the Barren Jackals' stronghold.
+  events:
+  - Garrik the Hound, Kaelthorn’s second-in-command, enters the chambers after Kaelthorn’s defeat.
+  - Unlike Kaelthorn, Garrik is willing to negotiate and sees an opportunity to reshape the Barren Jackals.
+  - He proposes a deal—offering evidence of the Riverines' complicity in exchange for his own leadership
+    and survival.
+  - 'The adventurers must decide how to handle Garrik’s proposal: accept the evidence and let him lead,
+    eliminate him, or force him into exile.'
+  completionInstructions:
+    requiredConditions: The adventurers either negotiate with Garrik, or kill him.
+    results:
+    - The Barren Jackals are no longer aggressive towards the adventurers.
+    - If the adventurers were able to connect Admiral Callaghan to the operations of the Barren Jackals,
+      then Admiral Callaghan becomes an available NPC at the military headquarters.
+- taskId: 6
+  initialConditions: The adventurers have gathered evidence against Admiral Callaghan and are ready to
+    confront him at the military headquarters.
+  events:
+  - The adventurers arrive at the military headquarters, where Callaghan is engaged in strategic meetings.
+  - 'They must decide how to approach: request an official audience, ambush him privately, or leak the
+    evidence to influential figures in Port Dunwyd.'
+  - Callaghan initially denies any wrongdoing but quickly shifts to intimidation and manipulation.
+  - If pressed with strong evidence, Callaghan attempts to bribe or threaten the adventurers to drop their
+    pursuit.
+  - If the adventurers refuse to back down, Callaghan calls upon his personal guards to remove them by
+    force.
+  - A direct battle ensues if the adventurers choose confrontation, with Callaghan using his tactical
+    prowess and divine abilities as a Paladin to defend himself.
+  completionInstructions:
+    requiredConditions: The adventurers determine Callaghan’s fate, whether through public exposure, forced
+      exile, or combat.
+    results:
+    - The power structure within the Riverines shifts, depending on Callaghan’s fate.
+    - If Callaghan is removed, Captain Elira Vos may reluctantly rise to take his place, bringing new
+      leadership to the Riverines.
+    - If Callaghan survives and remains in power, he will actively work against the adventurers in the
+      future.

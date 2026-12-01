@@ -1,0 +1,54 @@
+# Canon NPC. First appears in scenario 2.
+id: captain-elira-vos
+name: Captain Elira Vos
+classtype: Paladin
+level: 3
+race: human
+background: Commander of the Riverines
+alignment: lawful good
+backstory: A seasoned soldier who has spent years patrolling the Dynfren River. She values discipline
+  and order above all else and is determined to keep trade routes safe. However, she suspects there is
+  more to these attacks than mere banditry.
+xp: 0
+stats:
+  str: 16
+  dex: 12
+  con: 14
+  int: 11
+  wis: 13
+  cha: 10
+appearance:
+  age: 38
+  height: 5.9
+  height_unit: feet
+  weight: 175
+  eyes: blue
+  skin: fair
+  hair: blonde
+  phys_desc: A tall, commanding presence with a sharp gaze and a posture of unwavering authority.
+inventory:
+  bag_1:
+  - Commander's insignia
+  - Detailed river patrol logs
+  - Well-maintained longsword
+  money:
+    pp: 5
+    ep: 10
+    gp: 50
+    sp: 20
+    cp: 100
+  equipment:
+  - Plate armor
+  - Longsword
+  - Dagger
+  abilities:
+    feats:
+    - Divine Smite
+    - Lay on Hands
+    - Aura of Protection
+    spells:
+    - Shield of Faith
+    - Cure Wounds
+    - Detect Evil and Good
+relationships: []
+canon_notes: []

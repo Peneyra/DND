@@ -1,0 +1,48 @@
+# Canon NPC. First appears in scenario 0.
+id: corbin-duskwood
+name: Corbin Duskwood
+classtype: Commoner
+level: 1
+race: human
+background: Tavern Owner
+alignment: neutral
+backstory: A gruff, no-nonsense barkeep who has run Ye Ol' Fiddle for decades. While he seems irritable,
+  he has a soft spot for regular patrons and those in need.
+xp: 0
+stats:
+  str: 12
+  dex: 10
+  con: 14
+  int: 11
+  wis: 13
+  cha: 9
+appearance:
+  age: 58
+  height: 5.9
+  height_unit: feet
+  weight: 190
+  eyes: gray
+  skin: tanned
+  hair: graying brown
+  phys_desc: Stocky and broad-shouldered, always seen cleaning a mug with a rag.
+inventory:
+  bag_1:
+  - Key to the tavern
+  - Ledger of unpaid tabs
+  money:
+    pp: 0
+    ep: 0
+    gp: 5
+    sp: 15
+    cp: 50
+  equipment:
+  - Sturdy apron
+  - Wooden cudgel behind the counter
+  treasure: []
+abilities:
+  cantrips: []
+  spells: []
+  feats:
+  - Intimidating Presence
+relationships: []
+canon_notes: []

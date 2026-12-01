@@ -1,0 +1,36 @@
+# Content: scenario module
+id: 0
+title: The Beginning
+starting_location: Ye Ol' Fiddle Tavern
+npcs:
+- corbin-duskwood
+- elias-marrow
+tasks:
+- taskId: 1
+  initialConditions: null
+  events:
+  - The adventurer wakes up in a private booth in Ye Ol' Fiddle with no recollection of how they got there.
+    They were found unconscious by Elias in the sailors quarters. Elias took pity on the adventurers,
+    loaded them into a hand cart, and brought them back to Ye Ol' Fiddle.
+  - Elias briefly makes sure the adventurer is feeling better, then ends the conversation to go play music
+    as he is paid to do.
+  - The adventurer is very hungry and finds it hard to focus on anything until he eats. They are unable
+    to pay attention to their surroundings or any conversations around them.
+  - The adventurer's best source of food is asking Corbin for a meal and then eating the meal.
+  completionInstructions:
+    requiredConditions: The adventurer has eaten something.
+    results:
+    - The adventurer can now focus on his surroundings
+    - twoConversationsWithinEarshot:
+      - group: By the door
+        discussion: A warehouse was bought by outsiders. They fired all local workers but continue operations
+          in secret.
+      - group: By the stage
+        discussion: A barge was raided upriver. The riverines arrived just in time to rescue the barge.  What
+          a bunch of heroes
+- taskId: 2
+  initialConditions: The adventurer focuses on the conversation the group by the door is having
+  events: Initiate scenario with id_scene 1.
+- taskId: 3
+  initialConditions: The adventurer focuses on the conversation the group by the stage is having
+  events: Initiate scenario with id_scene 2.

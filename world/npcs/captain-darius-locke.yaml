@@ -1,0 +1,52 @@
+# Canon NPC. First appears in scenario 1.
+id: captain-darius-locke
+name: Captain Darius Locke
+classtype: Fighter
+level: 3
+race: human
+background: Corrupt Police Official and Security Chief
+alignment: neutral evil
+backstory: Captain Darius Locke is a mid-ranking officer within the city’s law enforcement, secretly overseeing
+  Astrid Haavik’s warehouse security. Coerced by Astrid, Locke now views his involvement as an opportunity
+  for wealth and power.
+xp: 0
+stats:
+  str: 15
+  dex: 12
+  con: 14
+  int: 10
+  wis: 11
+  cha: 13
+appearance:
+  age: 38
+  height: 5.11
+  height_unit: feet
+  weight: 185
+  eyes: hazel
+  skin: fair
+  hair: dark brown
+  phys_desc: A sturdy and imposing figure with a sharp gaze and a calculating demeanor.
+inventory:
+  bag_1:
+  - Signal whistle
+  - Pouch of bribe money
+  - Coded security orders from Astrid
+  money:
+    pp: 0
+    ep: 5
+    gp: 20
+    sp: 10
+    cp: 0
+  equipment:
+  - Studded leather armor
+  - Short sword
+  - Dagger
+  treasure: []
+abilities:
+  cantrips: []
+  spells: []
+  feats:
+  - Second Wind
+  - Action Surge
+relationships: []
+canon_notes: []

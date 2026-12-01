@@ -1,0 +1,57 @@
+# Canon NPC. First appears in scenario 2.
+id: kaelthorn
+name: Kaelthorn
+classtype: Barbarian
+level: 5
+race: orc
+background: Ruthless Leader of the Barren Jackals
+alignment: chaotic evil
+backstory:
+- Kaelthorn is the brutal and unforgiving leader of the Barren Jackals, ruling through fear and strength.
+- He believes in taking what is needed by force, as the barrenlands offer no sustainable resources.
+- He has cultivated a relationship with high-ranking Riverine officials, ensuring that some of his raids
+  are 'defeated' at strategic times to reinforce the necessity of the Riverines.
+- His forces strike swiftly, looting and pillaging settlements before disappearing into the desolate terrain.
+xp: 0
+stats:
+  str: 18
+  dex: 12
+  con: 16
+  int: 8
+  wis: 10
+  cha: 12
+appearance:
+  age: 42
+  height: 6.3
+  height_unit: feet
+  weight: 230
+  eyes: piercing gray
+  skin: weathered
+  hair: black with streaks of silver
+  phys_desc: A towering, battle-scarred figure with a commanding presence and an aura of menace.
+inventory:
+  bag_1:
+  - Warlord’s sigil ring
+  - Crude map of targeted settlements
+  - Blood-stained battle axe
+  money:
+    pp: 0
+    ep: 0
+    gp: 15
+    sp: 30
+    cp: 200
+  equipment:
+  - Heavy plate armor
+  - Great axe
+  - Throwing knives
+  abilities:
+    feats:
+    - Rage
+    - Reckless Attack
+    - Relentless Endurance
+    skills:
+    - Athletics
+    - Intimidation
+    - Survival
+relationships: []
+canon_notes: []

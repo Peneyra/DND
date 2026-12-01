@@ -1,0 +1,95 @@
+# Canon: region
+id: the-barrens
+name: The Barrens
+type: wilderness
+Geography and Climate:
+  Description: The Barrens stretch northward from Port Dunwyd, a desolate and windswept expanse where
+    survival is a constant struggle.
+  Details:
+  - Once fertile, now a harsh wasteland due to overgrazing, deforestation, and arcane mishaps.
+  - Dry riverbeds crisscross the land, remnants of long-gone waterways that once fed the region.
+  - Unpredictable weather, including sudden sandstorms and frigid nights, makes the land treacherous.
+Inhabitants and Threats:
+  Barren Jackals: A well-organized bandit faction that preys on merchants and travelers along the Dynfren
+    River trade routes.
+  Beasts of the Waste: Monstrous creatures lurk in the depths of the barrens, including dire wolves, massive
+    carrion birds, and burrowing ambushers.
+  Riverine Scouting Parties: Small squads of Riverines patrol the outskirts, attempting to suppress raids
+    but failing to eliminate the threat completely.
+Locations:
+  The Broken Spires: Jagged rock formations, rumored to be the remnants of a ruined fortress, provide
+    shelter for wanderers and criminals alike.
+  The Bleached Caravan Grounds: A graveyard of sun-bleached wagons and abandoned goods, a haunting testament
+    to failed expeditions.
+  The Black Maw Chasm: A massive fissure in the earth, where eerie howls emerge during the night, keeping
+    even the bravest at bay.
+  The Oasis of Kel’dras: The last reliable water source, guarded zealously by a druidic enclave determined
+    to keep outsiders away.
+  Barren Jackals Hideout:
+    Overview:
+      Description: A fortified encampment hidden deep within the Barrens, serving as the operational center
+        of the Barren Jackals. The hideout typically has a full raid out on patrol or conducting attacks,
+        leaving the defenses lightly manned during these times. Every time the adventurers are near or
+        in the hideout, a full raid of Barren Jackals is absent from the hideout, making it an opportune
+        moment for infiltration or sabotage.
+      Role in the Barrens: A critical hub for stolen goods, mercenary recruitment, and staging grounds
+        for raids.
+    Atmosphere and Layout:
+      Exterior:
+      - A natural rock outcropping, hollowed out over generations to form an intricate stronghold.
+      - Cloaked in a perpetual haze of dust and smoke from campfires and makeshift forges.
+      - Scouts and lookouts positioned at key vantage points to watch for intruders.
+      Interior:
+      - A maze of tunnels and chambers, each repurposed for storage, living quarters, or strategic planning.
+      - Caged prisoners—merchants, travelers, and rival gang members—held as ransom or laborers.
+      - A central war chamber adorned with crude banners, maps, and stolen artifacts from past raids.
+      - Scattered evidence of collusion with the highest ranks of the Riverines, including coded messages,
+        strategic reports, and personal correspondences.
+    Inhabitants:
+      Leadership & Command:
+        Kaelthorn:
+          Role: Warlord
+          Race: Orc
+          Level: 5
+          Class: Fighter/Barbarian
+        Garrik the Hound:
+          Role: Second-in-Command
+          Race: Half-Orc
+          Level: 4
+          Class: Druid/Fighter
+        Elite Advisors: Possibly one or two elite warriors or trusted advisors.
+      Combatants:
+        Barren Jackal Raiders: 50-60 Fighters, Barbarians, and Druids wielding axes, clubs, and primitive
+          spells.
+        Barren Jackal Scouts: 15-20 agile Goblin Rogues specializing in stealth, tracking, and ranged
+          attacks.
+        Barren Jackal Elite Guards: 10-15 heavily armored Orc Fighters defending key leaders and structures.
+        Barren Jackal Shamans: 5-10 Orc Druids providing spiritual guidance, healing, and elemental magic.
+        New Recruits: 10-20 untrained individuals learning raiding tactics.
+      Typical Raid Composition:
+        Raiders: 25-30 Fighters and Barbarians forming the main assault force.
+        Scouts: 5-10 Goblin Rogues for reconnaissance and ambushes.
+        Elite Guards: 3-5 heavily armored Orcs to ensure the safety of the warband leaders.
+        Shamans: 2-3 Druids providing magical support and healing.
+      Non-Combatants:
+        Crafters & Blacksmiths: 5-10 weapon and armor repair specialists.
+        Traders & Smugglers: 5-8 individuals bartering stolen goods and supplies.
+        Captives & Slaves: 15-20 prisoners, hostages, or individuals forced to work.
+      Total Estimated Population: 150-160 individuals, with ~100-120 combatants and ~30-40 non-combatants.
+Factions and Conflicts:
+  Outlaw Gangs: The Barren Jackals dominate, but smaller factions attempt to carve out their own influence.
+  The Riverines: While officially opposed to the Jackals, hidden alliances and political manipulations
+    keep the raiders in play.
+  The Druidic Enclave of Kel’dras: Seeks to eradicate both the Jackals and the Riverines to restore the
+    natural balance of the land.
+Adventure Hooks:
+  The River Raid Investigation: A string of recent raids raises suspicions about the Jackals’ growing
+    influence—who is truly benefiting from these attacks?
+  Garrik’s Offer: With Kaelthorn’s rule becoming unstable, his second-in-command is willing to trade vital
+    intelligence for a chance at power.
+  The Hidden Ledger: A captured informant speaks of a secret ledger containing proof of the Riverines’
+    corruption—hidden deep within the Barren Jackals’ stronghold.
+  The Scourge of the Barrens: A final assault on the Jackals could either eliminate them entirely or create
+    a new power vacuum within the region.
+Conclusion: The Barrens remain a volatile frontier, where politics, warfare, and survival intertwine,
+  shaping the destiny of Port Dunwyd and beyond.

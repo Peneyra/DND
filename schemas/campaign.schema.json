@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Campaign state (outcomes live here, never in canon)",
+  "type": "object",
+  "required": ["id", "mode", "party", "flags", "npc_status", "scenarios"],
+  "properties": {
+    "id": {"type": "string"},
+    "mode": {"enum": ["chat", "table"]},
+    "dm": {"type": "string"},
+    "party": {"type": "array", "items": {"type": "string"}, "description": "character file names in this campaign's characters/ folder"},
+    "flags": {"type": "array", "items": {"type": "string"}},
+    "npc_status": {
+      "type": "object",
+      "description": "Per-campaign NPC outcomes keyed by NPC id",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "status": {"enum": ["alive", "dead", "missing", "imprisoned", "exiled"]},
+          "attitude": {"type": "string"},
+          "notes": {"type": "string"}
+        }
+      }
+    },
+    "scenarios": {
+      "type": "object",
+      "description": "Progress keyed by scenario id",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "status": {"enum": ["not_started", "active", "complete", "abandoned"]},
+          "completed_tasks": {"type": "array", "items": {"type": "integer"}}
+        }
+      }
+    },
+    "location": {"type": "string"},
+    "in_world_date": {"type": "string"}
+  }
+}

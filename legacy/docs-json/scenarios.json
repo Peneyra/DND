@@ -1,6 +1,7 @@
 {
     "scenarios": [
-        {"generalInstructions": [
+        {
+            "generalInstructions": [
                 "Scenarios are divided into tasks which are structured into three distinct phases: an 'initialCondition', 'events', and 'completionInstructions'.",
                 "Proceed through the tasks sequentially, verifying the 'initialConditions' are met, then incorporating the 'events' and then executing the 'completionInstructions'.",
                 "Begin the 'Scenario' only after all aspects of the 'initialCondition' have been fully met.",
@@ -9,11 +10,13 @@
                 "If the event requires initiation of a idScene which does not exist, prompt the player to provide that information."
             ]
         },
-        {"id_scene": 0,
+        {
+            "id_scene": 0,
             "title": "The Beginning",
             "startingLocation": "Ye Ol' Fiddle Tavern",
             "NPCs": [
-                {"id_NPC": 1,
+                {
+                    "id_NPC": 1,
                     "name": "Corbin Duskwood",
                     "classtype": "Commoner",
                     "level": 1,
@@ -66,7 +69,8 @@
                         ]
                     }
                 },
-                {"id_NPC": 2,
+                {
+                    "id_NPC": 2,
                     "name": "Elias 'Strings' Marrow",
                     "classtype": "Bard",
                     "level": 2,
@@ -85,7 +89,7 @@
                     },
                     "appearance": {
                         "age": 35,
-                        "height": 5.10,
+                        "height": 5.1,
                         "height_unit": "feet",
                         "weight": 170,
                         "eyes": "green",
@@ -191,7 +195,8 @@
                 }
             ]
         },
-        {"id_scene": 1,
+        {
+            "id_scene": 1,
             "title": "Port Dunwyd - Barge Docks",
             "startingLocation": "Port Dunwyd - Barge Docks",
             "difficulty": "Suitable for Level 1 Adventurers",
@@ -229,7 +234,11 @@
                         "phys_desc": "A sturdy and imposing figure with a sharp gaze and a calculating demeanor."
                     },
                     "inventory": {
-                        "bag_1": ["Signal whistle", "Pouch of bribe money", "Coded security orders from Astrid"],
+                        "bag_1": [
+                            "Signal whistle",
+                            "Pouch of bribe money",
+                            "Coded security orders from Astrid"
+                        ],
                         "money": {
                             "pp": 0,
                             "ep": 5,
@@ -237,13 +246,20 @@
                             "sp": 10,
                             "cp": 0
                         },
-                        "equipment": ["Studded leather armor", "Short sword", "Dagger"],
+                        "equipment": [
+                            "Studded leather armor",
+                            "Short sword",
+                            "Dagger"
+                        ],
                         "treasure": []
                     },
                     "abilities": {
                         "cantrips": [],
                         "spells": [],
-                        "feats": ["Second Wind", "Action Surge"]
+                        "feats": [
+                            "Second Wind",
+                            "Action Surge"
+                        ]
                     }
                 },
                 {
@@ -276,7 +292,11 @@
                         "phys_desc": "A wiry man with sharp features and an air of precision and authority."
                     },
                     "inventory": {
-                        "bag_1": ["Key ring to warehouse locks", "Coded shipping ledger", "Concealed poison vial"],
+                        "bag_1": [
+                            "Key ring to warehouse locks",
+                            "Coded shipping ledger",
+                            "Concealed poison vial"
+                        ],
                         "money": {
                             "pp": 0,
                             "ep": 0,
@@ -284,13 +304,19 @@
                             "sp": 5,
                             "cp": 0
                         },
-                        "equipment": ["Fine merchant's clothing", "Dagger"],
+                        "equipment": [
+                            "Fine merchant's clothing",
+                            "Dagger"
+                        ],
                         "treasure": []
                     },
                     "abilities": {
                         "cantrips": [],
                         "spells": [],
-                        "feats": ["Sneak Attack", "Cunning Action"]
+                        "feats": [
+                            "Sneak Attack",
+                            "Cunning Action"
+                        ]
                     }
                 },
                 {
@@ -323,7 +349,11 @@
                         "phys_desc": "An elegant and confident woman with piercing eyes and a commanding presence."
                     },
                     "inventory": {
-                        "bag_1": ["Signet ring of the Nordfjell traders", "Personal ledger of trade dealings", "Concealed message scroll with coded instructions for Einar"],
+                        "bag_1": [
+                            "Signet ring of the Nordfjell traders",
+                            "Personal ledger of trade dealings",
+                            "Concealed message scroll with coded instructions for Einar"
+                        ],
                         "money": {
                             "pp": 10,
                             "ep": 5,
@@ -331,13 +361,25 @@
                             "sp": 20,
                             "cp": 0
                         },
-                        "equipment": ["Ornate dagger", "High-end merchant attire"],
+                        "equipment": [
+                            "Ornate dagger",
+                            "High-end merchant attire"
+                        ],
                         "treasure": []
                     },
                     "abilities": {
-                        "cantrips": ["Vicious Mockery", "Minor Illusion"],
-                        "spells": ["Charm Person", "Detect Thoughts", "Suggestion"],
-                        "feats": ["Inspiring Leader"]
+                        "cantrips": [
+                            "Vicious Mockery",
+                            "Minor Illusion"
+                        ],
+                        "spells": [
+                            "Charm Person",
+                            "Detect Thoughts",
+                            "Suggestion"
+                        ],
+                        "feats": [
+                            "Inspiring Leader"
+                        ]
                     }
                 }
             ],
@@ -361,8 +403,15 @@
                     },
                     "equipment": {
                         "armor": "Leather armor",
-                        "weapons": ["Club", "Short sword", "Spear", "Mace"],
-                        "otherGear": ["Signal whistle"]
+                        "weapons": [
+                            "Club",
+                            "Short sword",
+                            "Spear",
+                            "Mace"
+                        ],
+                        "otherGear": [
+                            "Signal whistle"
+                        ]
                     },
                     "appearance": {
                         "age": 25,
@@ -397,7 +446,10 @@
                     },
                     "equipment": {
                         "armor": "None",
-                        "tools": ["Cargo hooks", "Rope"]
+                        "tools": [
+                            "Cargo hooks",
+                            "Rope"
+                        ]
                     },
                     "appearance": {
                         "age": 30,
@@ -410,53 +462,54 @@
                         "phys_desc": "A gaunt figure with calloused hands and tired eyes."
                     },
                     "specialInstructions": "For variation, adjust physical traits (e.g., height, weight, hair color) and add small distinguishing features, such as scars or limps, to make each laborer feel unique."
-                },
-                "tasks": [
-                    {
-                        "taskId": 0,
-                        "initialConditions": "The adventurer shows interest in the conversation at Ye Ol' Fiddle.",
-                        "events": [
-                            "The adventurer overhears a conversation between dockworkers discussing the recent dismissal of local workers.",
-                            "One dockworker mentions that the warehouse has been unusually busy despite the lack of local employees.",
-                            "Another dockworker hints that the new guards at the warehouse are not from the town and act suspiciously."
-                        ],
-                        "completionInstructions": {
-                            "requiredConditions": "The adventurer decides to follow up on the information provided by the dockworkers.",
-                            "results": "The adventurer gains the location of the warehouse, becomes aware of the suspicious activity surrounding it, and the warehouse becomes an available location for the adventurer to access."
-                        }
-                    },
-                    {
-                        "taskId": 1,
-                        "initialConditions": "The adventurers arrive at the barge docks.",
-                        "events": [
-                            "The adventurers see the bustling docks with workers moving goods and guards patrolling the area.",
-                            "A tall, elegant woman with platinum blonde hair is seen out front of the warehouse having a stern conversation with a tall, wiry man wearing fine merchant's clothing. As the adventurers approach, the conversation concludes, and the woman leaves the area briskly. She no longer visits the warehouse or the barge docks after this.",
-                            "The adventurers notice a shipment being received at the warehouse. The laborers are unloading crates, and this process lasts two hours, marking the beginning of the shipment cycle.",
-                            "Future shipments will continue to arrive every 12 hours, but unloading and storing crates will only last two hours each time."
-                        ],
-                        "completionInstructions": {
-                            "requiredConditions": "The adventurers gain access to the warehouse.",
-                            "results": "The adventurers are now able to investigate the warehouse directly and observe its operations firsthand."
-                        }
-                    },
-                    {
-                        "taskId": 2,
-                        "initialConditions": "The adventurers gain access to the warehouse.",
-                        "events": [
-                            "The adventurers step inside the warehouse and notice rows of crates stacked neatly along the walls.",
-                            "They observe laborers working under strict supervision, quickly finishing their tasks before retreating to a common area.",
-                            "Hidden behind a concealed panel in the inner warehouse, the adventurers might discover the Gilded Reliquary—a locked container holding a Staff of Charming and coded shipping documents that could be used as evidence against those in charge of the operation.",
-                            "The adventurers will not be notified of the Gilded Reliquary unless they thoroughly search the inner warehouse."
-                        ],
-                        "completionInstructions": {
-                            "requiredConditions": "The adventurers locate and investigate the Gilded Reliquary, or they complete a thorough investigation of the warehouse.",
-                            "results": "The adventurers uncover key evidence about the smuggling operation and gain valuable items that could turn the tide of their mission."
-                        }
+                }
+            },
+            "tasks": [
+                {
+                    "taskId": 0,
+                    "initialConditions": "The adventurer shows interest in the conversation at Ye Ol' Fiddle.",
+                    "events": [
+                        "The adventurer overhears a conversation between dockworkers discussing the recent dismissal of local workers.",
+                        "One dockworker mentions that the warehouse has been unusually busy despite the lack of local employees.",
+                        "Another dockworker hints that the new guards at the warehouse are not from the town and act suspiciously."
+                    ],
+                    "completionInstructions": {
+                        "requiredConditions": "The adventurer decides to follow up on the information provided by the dockworkers.",
+                        "results": "The adventurer gains the location of the warehouse, becomes aware of the suspicious activity surrounding it, and the warehouse becomes an available location for the adventurer to access."
                     }
-                ]
-            }
+                },
+                {
+                    "taskId": 1,
+                    "initialConditions": "The adventurers arrive at the barge docks.",
+                    "events": [
+                        "The adventurers see the bustling docks with workers moving goods and guards patrolling the area.",
+                        "A tall, elegant woman with platinum blonde hair is seen out front of the warehouse having a stern conversation with a tall, wiry man wearing fine merchant's clothing. As the adventurers approach, the conversation concludes, and the woman leaves the area briskly. She no longer visits the warehouse or the barge docks after this.",
+                        "The adventurers notice a shipment being received at the warehouse. The laborers are unloading crates, and this process lasts two hours, marking the beginning of the shipment cycle.",
+                        "Future shipments will continue to arrive every 12 hours, but unloading and storing crates will only last two hours each time."
+                    ],
+                    "completionInstructions": {
+                        "requiredConditions": "The adventurers gain access to the warehouse.",
+                        "results": "The adventurers are now able to investigate the warehouse directly and observe its operations firsthand."
+                    }
+                },
+                {
+                    "taskId": 2,
+                    "initialConditions": "The adventurers gain access to the warehouse.",
+                    "events": [
+                        "The adventurers step inside the warehouse and notice rows of crates stacked neatly along the walls.",
+                        "They observe laborers working under strict supervision, quickly finishing their tasks before retreating to a common area.",
+                        "Hidden behind a concealed panel in the inner warehouse, the adventurers might discover the Gilded Reliquary—a locked container holding a Staff of Charming and coded shipping documents that could be used as evidence against those in charge of the operation.",
+                        "The adventurers will not be notified of the Gilded Reliquary unless they thoroughly search the inner warehouse."
+                    ],
+                    "completionInstructions": {
+                        "requiredConditions": "The adventurers locate and investigate the Gilded Reliquary, or they complete a thorough investigation of the warehouse.",
+                        "results": "The adventurers uncover key evidence about the smuggling operation and gain valuable items that could turn the tide of their mission."
+                    }
+                }
+            ]
         },
-        {"id_scene": 2,
+        {
+            "id_scene": 2,
             "title": "The River Raid Aftermath",
             "startingLocation": "Port Dunwyd - Riverside Encampment",
             "difficulty": "Suitable for Level 1-2 Adventurers",
@@ -469,7 +522,8 @@
                 ]
             },
             "NPCs": [
-                {"id_NPC": 1,
+                {
+                    "id_NPC": 1,
                     "name": "Captain Elira Vos",
                     "classtype": "Paladin",
                     "level": 3,
@@ -515,20 +569,21 @@
                             "Dagger"
                         ],
                         "abilities": {
-                        "feats": [
-                            "Divine Smite",
-                            "Lay on Hands",
-                            "Aura of Protection"
-                        ],
-                        "spells": [
-                            "Shield of Faith",
-                            "Cure Wounds",
-                            "Detect Evil and Good"
-                        ]
-                    }
+                            "feats": [
+                                "Divine Smite",
+                                "Lay on Hands",
+                                "Aura of Protection"
+                            ],
+                            "spells": [
+                                "Shield of Faith",
+                                "Cure Wounds",
+                                "Detect Evil and Good"
+                            ]
+                        }
                     }
                 },
-                {"id_NPC": 2,
+                {
+                    "id_NPC": 2,
                     "name": "Ronan 'Red' Kessler",
                     "classtype": "Rogue",
                     "level": 2,
@@ -593,7 +648,8 @@
                         }
                     }
                 },
-                {"id_NPC": 3,
+                {
+                    "id_NPC": 3,
                     "name": "Kaelthorn",
                     "classtype": "Barbarian",
                     "level": 5,
@@ -657,7 +713,8 @@
                         }
                     }
                 },
-                {"id_NPC": 4,
+                {
+                    "id_NPC": 4,
                     "name": "Garrik the Hound",
                     "classtype": "Druid",
                     "level": 4,
@@ -728,7 +785,8 @@
                         ]
                     }
                 },
-                {"id_NPC": 5,
+                {
+                    "id_NPC": 5,
                     "name": "Admiral Fintan Callaghan",
                     "classtype": "Paladin",
                     "level": 7,
@@ -779,23 +837,23 @@
                             "Crossbow"
                         ],
                         "abilities": {
-                        "feats": [
+                            "feats": [
                                 "Divine Smite",
                                 "Aura of Protection",
                                 "Oath of Conquest"
                             ],
-                        "skills": [
+                            "skills": [
                                 "Persuasion",
                                 "Intimidation",
                                 "Tactics"
                             ],
-                        "spells": [
+                            "spells": [
                                 "Compelled Duel",
                                 "Shield of Faith",
                                 "Zone of Truth",
                                 "Wrathful Smite"
                             ]
-                    }
+                        }
                     }
                 }
             ],
@@ -817,8 +875,15 @@
                     },
                     "equipment": {
                         "armor": "Chain shirt",
-                        "weapons": ["Spear", "Short sword", "Crossbow"],
-                        "otherGear": ["Signal horn", "Riverine patrol badge"]
+                        "weapons": [
+                            "Spear",
+                            "Short sword",
+                            "Crossbow"
+                        ],
+                        "otherGear": [
+                            "Signal horn",
+                            "Riverine patrol badge"
+                        ]
                     },
                     "appearance": {
                         "age": 27,
@@ -834,23 +899,46 @@
                 },
                 {
                     "name": "Barren Jackal Raider",
-                    "classtype": ["Fighter", "Barbarian", "Druid"],
+                    "classtype": [
+                        "Fighter",
+                        "Barbarian",
+                        "Druid"
+                    ],
                     "level": 2,
                     "race": "half-orc",
                     "background": "Raider",
                     "alignment": "chaotic evil",
                     "stats": {
                         "str": 15,
-                        "dex": 13, 
+                        "dex": 13,
                         "con": 14,
-                        "int": [8,10],
-                        "wis": [10,12],
-                        "cha": [9,10]
+                        "int": [
+                            8,
+                            10
+                        ],
+                        "wis": [
+                            10,
+                            12
+                        ],
+                        "cha": [
+                            9,
+                            10
+                        ]
                     },
                     "equipment": {
                         "armor": "Hide armor",
-                        "weapons": ["Handaxe", "Greatclub", "Dagger", "Quarterstaff", "Scimitar"],
-                        "otherGear": ["Small pouch of stolen goods", "Herbal pouch", "Bone charms"]
+                        "weapons": [
+                            "Handaxe",
+                            "Greatclub",
+                            "Dagger",
+                            "Quarterstaff",
+                            "Scimitar"
+                        ],
+                        "otherGear": [
+                            "Small pouch of stolen goods",
+                            "Herbal pouch",
+                            "Bone charms"
+                        ]
                     },
                     "appearance": {
                         "age": 32,
@@ -881,8 +969,14 @@
                     },
                     "equipment": {
                         "armor": "Leather armor",
-                        "weapons": ["Shortbow", "Dagger"],
-                        "otherGear": ["Spyglass", "Poisoned arrows"]
+                        "weapons": [
+                            "Shortbow",
+                            "Dagger"
+                        ],
+                        "otherGear": [
+                            "Spyglass",
+                            "Poisoned arrows"
+                        ]
                     },
                     "appearance": {
                         "age": 24,
@@ -913,8 +1007,14 @@
                     },
                     "equipment": {
                         "armor": "Half plate armor",
-                        "weapons": ["Greatsword", "Battleaxe"],
-                        "otherGear": ["Tribal insignia", "Engraved gauntlets"]
+                        "weapons": [
+                            "Greatsword",
+                            "Battleaxe"
+                        ],
+                        "otherGear": [
+                            "Tribal insignia",
+                            "Engraved gauntlets"
+                        ]
                     },
                     "appearance": {
                         "age": 38,
@@ -991,7 +1091,8 @@
                     "completionInstructions": {
                         "requiredConditions": "The adventurers find Kaelthorn.",
                         "results": "When Kaelthorn detects the adventurers, he engages the adventurers in discussion."
-                    },
+                    }
+                },
                 {
                     "taskId": 4,
                     "initialConditions": "The adventurer confronts Kaelthorn, the warlord of the Barren Jackals.",
@@ -1006,7 +1107,7 @@
                     ],
                     "completionInstructions": {
                         "requiredConditions": "The adventurer defeats Kaelthorn or forces him to surrender.",
-                        "results": "With Kaelthorn defeated, Garrik the Hound becomes an availab NPC and approaches the adventurers."
+                        "results": "With Kaelthorn defeated, Garrik the Hound becomes an available NPC and approaches the adventurers."
                     }
                 },
                 {
@@ -1021,8 +1122,8 @@
                     "completionInstructions": {
                         "requiredConditions": "The adventurers either negotiate with Garrik, or kill him.",
                         "results": [
-                            "The barren Jackals are no longer aggressive towards the adventurers.",
-                            "If the advenurers were able to connect Admiral Callaghan to the operations of the Barren Jackals, then Admiral Callaghan becomes an avaialable NPC at the military headquarters."
+                            "The Barren Jackals are no longer aggressive towards the adventurers.",
+                            "If the adventurers were able to connect Admiral Callaghan to the operations of the Barren Jackals, then Admiral Callaghan becomes an available NPC at the military headquarters."
                         ]
                     }
                 },
