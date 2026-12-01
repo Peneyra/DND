@@ -1,0 +1,121 @@
+"""Player characters. One YAML file per character in campaigns/<id>/characters/.
+
+Derived numbers (modifiers, proficiency bonus, skill and save bonuses) are computed,
+never stored, so a sheet can't drift out of sync with its ability scores.
+"""
+from __future__ import annotations
+
+from .data import Repo, load_yaml, save_yaml
+from .session import Session
+
+ABILITIES = ("str", "dex", "con", "int", "wis", "cha")
+
+# 5e skill -> governing ability (SRD 5.1)
+SKILLS = {
+    "acrobatics": "dex", "animal handling": "wis", "arcana": "int", "athletics": "str",
+    "deception": "cha", "history": "int", "insight": "wis", "intimidation": "cha",
+    "investigation": "int", "medicine": "wis", "nature": "int", "perception": "wis",
+    "performance": "cha", "persuasion": "cha", "religion": "int", "sleight of hand": "dex",
+    "stealth": "dex", "survival": "wis",
+}
+
+
+def modifier(score: int) -> int:
+    return (score - 10) // 2
+
+
+def proficiency_bonus(level: int) -> int:
+    return 2 + (level - 1) // 4
+
+
+def _norm(name: str) -> str:
+    return name.strip().lower().replace("_", " ").replace("-", " ")
+
+
+def check_bonus(char: dict, what: str) -> tuple[int, str]:
+    """Bonus for an ability check, skill check, or saving throw.
+
+    what: an ability ('dex'), a skill ('stealth'), or a save ('dex save').
+    Returns (bonus, label).
+    """
+    w = _norm(what)
+    prof = char.get("proficiencies") or {}
+    pb = proficiency_bonus(char["level"])
+    if w.endswith(" save"):
+        ab = w[:-5].strip()
+        if ab not in ABILITIES:
+            raise ValueError(f"unknown save '{what}'")
+        bonus = modifier(char["abilities"][ab]) + (pb if ab in (prof.get("saves") or []) else 0)
+        return bonus, f"{ab.upper()} save"
+    if w in ABILITIES:
+        return modifier(char["abilities"][w]), f"{w.upper()} check"
+    if w in SKILLS:
+        skills = {_norm(s) for s in prof.get("skills") or []}
+        expert = {_norm(s) for s in prof.get("expertise") or []}
+        mult = 2 if w in expert else 1 if w in skills else 0
+        return modifier(char["abilities"][SKILLS[w]]) + mult * pb, w.title()
+    raise ValueError(f"unknown check '{what}'. Use an ability, a skill, or '<ability> save'")
+
+
+class Characters:
+    def __init__(self, repo: Repo, cid: str):
+        self.repo = repo
+        self.cid = cid
+        self.dir = repo.paths.campaign(cid) / "characters"
+
+    def ids(self) -> list[str]:
+        return sorted(p.stem for p in self.dir.glob("*.yaml"))
+
+    def get(self, char_id: str) -> dict:
+        p = self.dir / f"{char_id}.yaml"
+        if not p.exists():
+            raise KeyError(f"no character '{char_id}' in campaign '{self.cid}'; have {self.ids()}")
+        return load_yaml(p)
+
+    def save(self, char: dict) -> None:
+        save_yaml(char, self.dir / f"{char['id']}.yaml", f"Player character in campaign {self.cid}")
+
+    def add_to_party(self, char_id: str) -> None:
+        camp = self.repo.campaign(self.cid)
+        party = list(camp.get("party") or [])
+        if char_id not in party:
+            party.append(char_id)
+            camp["party"] = party
+            self.repo.save_campaign(camp)
+
+    def new(self, char_id: str, name: str, player: str, cls: str, race: str, abilities: dict,
+            hp_max: int, ac: int, level: int = 1) -> dict:
+        if (self.dir / f"{char_id}.yaml").exists():
+            raise RuntimeError(f"character '{char_id}' already exists")
+        char = {"id": char_id, "name": name, "player": player, "class": cls, "level": level, "xp": 0,
+                "race": race, "abilities": abilities, "hp": {"max": hp_max, "current": hp_max, "temp": 0},
+                "ac": ac, "proficiencies": {"saves": [], "skills": []}, "inventory": [], "spells": [],
+                "conditions": [], "notes": []}
+        self.save(char)
+        self.add_to_party(char_id)
+        return char
+
+    def check(self, char_id: str, what: str, mode: str | None = None, reason: str | None = None):
+        """Roll a check in the open session, using the sheet's bonus. mode: 'adv', 'dis', or None."""
+        char = self.get(char_id)
+        bonus, label = check_bonus(char, what)
+        expr = f"d20{bonus:+d}" + (f" {mode}" if mode else "")
+        return Session(self.repo, self.cid).roll(expr, who=char["name"], reason=reason or label), label
+
+    def adjust_hp(self, char_id: str, delta: int) -> dict:
+        """Damage (negative) eats temp HP first. Healing caps at max. Logged to the session."""
+        char = self.get(char_id)
+        hp = char["hp"]
+        hp.setdefault("temp", 0)
+        if delta < 0:
+            absorbed = min(hp["temp"], -delta)
+            hp["temp"] -= absorbed
+            hp["current"] = max(0, hp["current"] + delta + absorbed)
+        else:
+            hp["current"] = min(hp["max"], hp["current"] + delta)
+        self.save(char)
+        session = Session(self.repo, self.cid)
+        if session.current() is not None:  # HP can change between sessions too, e.g. a long rest
+            session.log({"type": "hp", "character": char_id, "delta": delta,
+                         "current": hp["current"], "temp": hp["temp"]})
+        return hp
