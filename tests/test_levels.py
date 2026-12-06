@@ -109,11 +109,14 @@ def test_console_features_and_level_up(party):
     at = st_testing.AppTest.from_file(os.path.join(os.path.dirname(__file__), "..", "app", "player.py"), default_timeout=30)
     at.query_params["campaign"] = "t"
     at.query_params["char"] = "barbarian"
+    at.query_params["view"] = "features"
     at.run()
     assert not at.exception, at.exception
     next(b for b in at.button if b.key == "pfeat-use-Rage").click()
     at.run()
     assert feats("barbarian")["Rage"]["uses"]["used"] == 1
+    at.query_params["view"] = "sheet"
+    at.run()
     at.toggle(key="plvl-open").set_value(True).run()
     next(b for b in at.button if b.key == "plvl-go").click()
     at.run()

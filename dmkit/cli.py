@@ -393,6 +393,7 @@ def cmd_money(args) -> int:
 
 def cmd_cast(args) -> int:
     for line in Characters(_repo(args), args.campaign).cast(args.char, " ".join(args.spell), args.slot, args.ritual):
+        line = line.replace("**", "").replace("  \n", " ")
         print(line)
     return 0
 

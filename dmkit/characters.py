@@ -288,7 +288,10 @@ class Characters:
         char = self.get(char_id)
         char["death_saves"] = ds
         self.save(char)
-        state = "dead" if ds["fail"] >= 3 else "stable" if ds["success"] >= 3 else f"{ds['success']} saved, {ds['fail']} failed"
+        def _n(k, one, many):
+            return f"{k} {one if k == 1 else many}"
+        state = "dead" if ds["fail"] >= 3 else "stable" if ds["success"] >= 3 else \
+            f"{_n(ds['success'], 'success', 'successes')} and {_n(ds['fail'], 'failure', 'failures')} so far"
         self._log({"type": "death_save", "character": char_id, "roll": n, "success": ds["success"], "fail": ds["fail"]})
         return r, state
 
@@ -320,6 +323,7 @@ class Characters:
         """Cast a known spell: spends a slot (not for cantrips or rituals), rolls the attack,
         damage or healing, and notes concentration. Returns lines describing what happened."""
         from .spells import casting_numbers, cantrip_dice, clean_name, spell
+        from .wording import ABILITY_NAMES, ordinal, say
         c = self.get(char_id)
         known = {clean_name(s).lower(): s for s in c.get("spells") or []}
         if clean_name(name).lower() not in known:
@@ -337,35 +341,35 @@ class Characters:
             if lvl < sp["level"]:
                 raise ValueError(f"{sp['name']} needs a level {sp['level']} slot or higher")
             self.use_slot(char_id, lvl)
-            lines.append(f"used a level {lvl} slot")
+            lines.append(f"Used a {ordinal(lvl)}-level slot.")
         elif ritual and not sp.get("ritual"):
             raise ValueError(f"{sp['name']} isn't a ritual")
         session = Session(self.repo, self.cid)
         who = c["name"]
         if sp.get("attack"):
             r = session.roll(f"d20{nums['attack']:+d}", who=who, reason=f"{sp['name']} spell attack")
-            lines.append(f"spell attack {r}")
+            lines.append(say("Spell attack", r))
         if sp.get("save"):
-            lines.append(f"targets make a {sp['save'].upper()} save against DC {nums['dc']}")
+            lines.append(f"Targets make a {ABILITY_NAMES.get(sp['save'].lower(), sp['save'].upper())} save against DC {nums['dc']}.")
         dmg = sp.get("damage")
         if dmg and dmg not in ("0", "5") and "x(" not in dmg:
             expr = cantrip_dice(dmg, c.get("level", 1)) if sp["level"] == 0 else dmg
             d = session.roll(expr, who=who, reason=f"{sp['name']} damage")
-            lines.append(f"damage {d} {sp.get('damage_type', '')}".rstrip())
+            lines.append(say(f"{sp.get('damage_type', '').title()} damage".strip(), d))
         elif dmg and "x(" in dmg:  # magic missile: three darts
             for i in range(3):
                 d = session.roll("1d4+1", who=who, reason=f"{sp['name']} dart {i + 1}")
-                lines.append(f"dart {i + 1}: {d.total}")
+                lines.append(f"Dart {i + 1}: **{d.total}**")
         if sp.get("heal"):
             expr = sp["heal"] + (f"{nums['mod']:+d}" if "+" not in sp["heal"] else "")
             h = session.roll(expr, who=who, reason=f"{sp['name']} healing")
-            lines.append(f"heals {h}")
+            lines.append(say("Healing", h))
         if sp.get("concentration"):
             prev = c.get("concentrating")
             c = self.get(char_id)
             c["concentrating"] = sp["name"]
             self.save(c)
-            lines.append("concentrating" + (f" (ends {prev})" if prev and prev != sp["name"] else ""))
+            lines.append("You're concentrating on it." + (f" {prev} ends." if prev and prev != sp["name"] else ""))
         self._log({"type": "cast", "character": char_id, "spell": sp["name"], "slot": slot})
         return lines or ["cast"]
 

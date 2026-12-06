@@ -125,8 +125,9 @@ def test_dm_view_pushes_and_player_sees(table):
     pv.query_params["char"] = "brandon"
     pv.run()
     assert not pv.exception, pv.exception
-    assert pv.info[0].value == "A cold wind."              # newest on top
-    shown = "\n".join(m.value for m in pv.markdown)
+    texts = [m.value for m in pv.markdown]
+    shown = "\n".join(texts)
+    assert texts.index("A cold wind.") < texts.index(t1["events"][1])   # newest on top
     assert t1["events"][1] in shown
     assert t1["events"][0] not in shown                     # retracted
     assert any(e.label.startswith("Earlier") for e in pv.expander)

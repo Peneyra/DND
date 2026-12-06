@@ -61,7 +61,10 @@ def test_chat_campaign_never_offered(table):
 def test_sheet_and_rolling(table):
     at = open_as("brandon")
     text = everything(at)
-    assert "Brandon" in text and "HP 9/9 · AC 14 · Prof +2" in text
+    assert "**Brandon**" in text and "HP **9** of 9 · AC **14**" in text
+    at.query_params["view"] = "roll"
+    at.session_state["roll-path"] = ["skill"]                                 # Roll › Skill check
+    at.run()
     assert next(b for b in at.button if b.key == "chk-stealth").disabled     # no session yet
     dm("session", "start", "t", "--seed", "p")
     at.run()
@@ -72,6 +75,8 @@ def test_sheet_and_rolling(table):
     assert not at.exception, at.exception
     roll = [e for e in Session(Repo(), "t").events() if e["type"] == "roll"][-1]
     assert roll["who"] == "Brandon" and roll["reason"] == "Stealth"
+    assert any(s.value.startswith("Stealth check: **") and "Rolled" in s.value for s in at.success)
+    assert at.session_state["roll-mode"] == "Normal"
 
 
 def test_hidden_information(table):
