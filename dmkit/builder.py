@@ -114,6 +114,8 @@ class Rules:
         self.classes = yaml.safe_load((base / "classes.yaml").read_text(encoding="utf-8"))
         self.backgrounds = yaml.safe_load((base / "backgrounds.yaml").read_text(encoding="utf-8"))
         self.catalog = Catalog(root)
+        sub = base / "subclasses.yaml"
+        self.subclasses = yaml.safe_load(sub.read_text(encoding="utf-8")) if sub.exists() else {}
 
     def _get(self, table: dict, key: str, what: str) -> dict:
         if key not in table:
@@ -126,6 +128,11 @@ class Rules:
         c = self._get(self.classes, cls, "class")
         b = self._get(self.backgrounds, background, "background")
         p = Plan()
+
+        # level 1 subclass (cleric domain, sorcerer origin, warlock patron) comes first: it changes other picks
+        if cls in self.subclasses:
+            sc = self.subclasses[cls]
+            p.choices.append(Choice("subclass", sc["label"], list(sc["options"]), 1, "subclass", "class"))
 
         # skills: nested lists are pick-one slots; a one-option slot is granted
         for src, data in (("race", r), ("class", c), ("background", b)):
@@ -234,8 +241,34 @@ class Rules:
         n = sum(v if k == "any" else v * modifier(abilities[k]) for k, v in formula.items())
         return max(1, n)
 
-    def subchoices(self, ch: Choice, picked: str) -> list[Choice]:
-        """Picks inside a picked equipment option, e.g. which weapon in "martial weapon and shield"."""
+    def spell_name(self, name: str) -> str:
+        """The spelling the class spell lists use, whatever case the subclass data used."""
+        if not hasattr(self, "_spell_names"):
+            self._spell_names = {}
+            for c in self.classes.values():
+                for lst in ((c.get("proficiencies") or {}).get("spells") or {}).values():
+                    for n in lst or []:
+                        self._spell_names.setdefault(str(n).lower(), n)
+        return self._spell_names.get(str(name).lower(), str(name).title())
+
+    def subclass_data(self, cls: str, pick: str | None) -> dict:
+        return ((self.subclasses.get(cls) or {}).get("options") or {}).get(pick) or {} if pick else {}
+
+    def subchoices(self, ch: Choice, picked: str, cls: str | None = None) -> list[Choice]:
+        """Picks opened by another pick: the weapon in "martial weapon and shield", or a subclass's own choices."""
+        if ch.kind == "subclass":
+            cls = cls or next((c for c, d in self.subclasses.items() if picked in d["options"]), None)
+            out = []
+            for c in self.subclass_data(cls, picked).get("choices") or []:
+                if c.get("from") == "languages":
+                    opts = list(LANGUAGES)
+                elif c.get("from") == "druid cantrips":
+                    book = (self.classes["druid"].get("proficiencies") or {}).get("spells") or {}
+                    opts = list(book.get(0) or book.get("0") or [])
+                else:
+                    opts = list(c["options"])
+                out.append(Choice(f"subclass-{c['id']}", c["label"], opts, c["count"], c["kind"], "class"))
+            return out
         if ch.kind != "equipment":
             return []
         _, slots = self.catalog.expand(picked)
@@ -254,13 +287,16 @@ class Rules:
             out.append(ch)
             got = (picks or {}).get(ch.id)
             if got:
-                out += self.subchoices(ch, got[0] if isinstance(got, (list, tuple)) else got)
+                out += self.subchoices(ch, got[0] if isinstance(got, (list, tuple)) else got, cls)
         c = self.classes[cls]
         book = (c.get("proficiencies") or {}).get("spells") or {}
         level1 = book.get(1) or book.get("1")
         if c.get("spell list") and level1:
             n = self.spell_count(cls, abilities or {a: 10 for a in ABILITIES})
-            out.append(Choice("spells", f"{c['name'].title()} level 1 spells", level1, n, "spell", "class"))
+            sub = self.subclass_data(cls, ((picks or {}).get("subclass") or [None])[0])
+            extra = [self.spell_name(x) for x in sub.get("extra_spell_options") or []]
+            opts = list(level1) + [x for x in extra if x not in level1]
+            out.append(Choice("spells", f"{c['name'].title()} level 1 spells", opts, n, "spell", "class"))
         return out
 
     # ---------- building ----------
@@ -304,6 +340,8 @@ class Rules:
             if bad:
                 problems.append(f"{ch.label}: {', '.join(map(str, bad))} isn't an option")
 
+        sub_pick = (picks.get("subclass") or [None])[0]
+        sub = self.subclass_data(cls, sub_pick)
         skills = list(plan.granted_skills)
         for ch in all_choices:
             if ch.kind == "skill":
@@ -312,8 +350,15 @@ class Rules:
         if dupes:
             problems.append(f"skill chosen twice: {', '.join(d.title() for d in dupes)}. "
                             "Your background or race already gives it, so pick a different one")
+        for kind, word in (("cantrip", "cantrip"), ("spell", "spell"), ("language", "language")):
+            got = [x for ch in all_choices if ch.kind == kind for x in picks.get(ch.id, [])]
+            twice = sorted({x for x in got if got.count(x) > 1})
+            if twice:
+                problems.append(f"{word} chosen twice: {', '.join(map(str, twice))}. Pick a different one")
         if problems:
             raise BuildError(problems)
+        # expertise doubles a proficiency, so it may land on a skill you already have
+        skills += [x for ch in all_choices if ch.kind == "expertise" for x in picks.get(ch.id, []) if x not in skills]
 
         def picked(kind):
             return [x for ch in all_choices if ch.kind == kind for x in picks.get(ch.id, [])]
@@ -326,20 +371,22 @@ class Rules:
                 items += got
                 if ch.source == "class":
                     class_items += got
-        ac = self.catalog.armor_class([{"item": n} for n, _ in class_items], scores, cls)
+        ac = self.catalog.armor_class([{"item": n} for n, _ in class_items], scores, cls, sub.get("unarmored_ac"))
         inventory = self.catalog.unpack(items)
         hp = sum(v if k == "any" else v * modifier(scores[k]) for k, v in c["hit points"].items())
-        hp_bonus = self.hp_per_level_bonus(race)  # Dwarven Toughness: +1 HP per level
+        hp_bonus = self.hp_per_level_bonus(race) + int(sub.get("hp_per_level", 0))  # Dwarven Toughness, Draconic Resilience
         hp += hp_bonus
         speed = int((re.search(r"(\d+) feet", str(r.get("speed", ""))) or [0, 30])[1])
         traits = ([f"{r['name'].title()}: {t}" for t in (r.get("traits") or {})]
-                  + [f"{c['name'].title()}: {t}" for t in (c.get("traits") or [])]
+                  + [f"{c['name'].title()}: {sub['name'] if sub and t == (self.subclasses.get(cls) or {}).get('label') else t}"
+                     for t in (c.get("traits") or [])]
                   + [f"{b['name'].title()}: {t}" for t in (b.get("traits") or [])]
                   + [f"Fighting style: {s}" for s in picked("style")]
                   + [f"{ch.label}: {picks[ch.id][0]}" for ch in all_choices if ch.kind == "variation"])
         cid = spec.get("id") or slug(spec["name"])
         sheet = {
             "id": cid, "name": spec["name"], "player": spec["player"], "class": c["name"], "level": 1, "xp": 0,
+            **({"subclass": sub["name"]} if sub else {}),
             "race": r["name"], "background": b["name"], "alignment": spec.get("alignment") or "",
             "abilities": scores, "hp": {"max": max(1, hp), "current": max(1, hp), "temp": 0}, "ac": ac,
             "speed": speed,
@@ -347,14 +394,18 @@ class Rules:
                 "saves": list(c.get("saving throw proficiencies") or []),
                 "skills": sorted(set(skills), key=list(SKILLS).index),
                 "armor": list((c.get("proficiencies") or {}).get("armor") or [])
-                         + list((r.get("proficiencies") or {}).get("armor") or []),
+                         + list((r.get("proficiencies") or {}).get("armor") or []) + list(sub.get("armor") or []),
                 "weapons": list((c.get("proficiencies") or {}).get("weapons") or [])
-                           + list((r.get("proficiencies") or {}).get("weapons") or []),
+                           + list((r.get("proficiencies") or {}).get("weapons") or []) + list(sub.get("weapons") or []),
+                **({"expertise": picked("expertise")} if picked("expertise") else {}),
                 "tools": plan.granted_tools + picked("tool"),
-                "languages": plan.granted_languages + picked("language"),
+                "languages": list(dict.fromkeys(plan.granted_languages + picked("language") + list(sub.get("languages") or []))),
             },
             "inventory": inventory, "money": {k: plan.money.get(k, 0) for k in MONEY},
-            "spells": picked("cantrip") + picked("spell") + plan.granted_spells,
+            "spells": list(dict.fromkeys(picked("cantrip") + [self.spell_name(x) for x in sub.get("cantrips") or []]
+                                         + [self.spell_name(x) for x in sub.get("spells") or []]
+                                         + picked("spell") + plan.granted_spells)),
+            "features": [{"name": k, "text": v, "source": sub["name"]} for k, v in (sub.get("features") or {}).items()],
             "conditions": [], "notes": traits,
             "build": {"method": method, "base": {a: base[a] for a in ABILITIES}, "hp_per_level_bonus": hp_bonus,
                       "proficiency_bonus": proficiency_bonus(1)},
