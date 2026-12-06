@@ -263,7 +263,8 @@ class Characters:
         """Armor class from the armor and shield carried now (after buying or losing armor)."""
         char = self.get(char_id)
         from .equipment import entries
-        char["ac"] = self._catalog().armor_class(entries(char), char["abilities"], char.get("class"))
+        unarmored = 13 if char.get("subclass") == "Draconic Bloodline" else None
+        char["ac"] = self._catalog().armor_class(entries(char), char["abilities"], char.get("class"), unarmored)
         self.save(char)
         self._log({"type": "ac", "character": char_id, "ac": char["ac"]})
         return char["ac"]

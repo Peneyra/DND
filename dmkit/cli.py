@@ -397,6 +397,33 @@ def cmd_cast(args) -> int:
     return 0
 
 
+def cmd_rest(args) -> int:
+    from . import levelling as L
+    chars = Characters(_repo(args), args.campaign)
+    out = L.short_rest(chars, args.char, args.dice) if args.kind == "short" else L.long_rest(chars, args.char)
+    print(f"{args.kind} rest: {out}")
+    return 0
+
+
+def cmd_levelup(args) -> int:
+    from . import levelling as L
+    asi = {}
+    for x in args.asi or []:
+        k, _, v = x.partition("=")
+        asi[k.lower()] = int(v or 1)
+    out = L.level_up(Characters(_repo(args), args.campaign), args.char, args.roll, asi, args.subclass,
+                     args.cantrips, args.spells, args.expertise)
+    print(f"now level {out['level']} (+{out['hp_gain']} HP)" + (f"; gains {', '.join(out['features'])}" if out["features"] else ""))
+    return 0
+
+
+def cmd_use(args) -> int:
+    from . import levelling as L
+    out = L.use_feature(Characters(_repo(args), args.campaign), args.char, " ".join(args.feature), -1 if args.undo else 1)
+    print(f"{out['max'] - out['used']} of {out['max']} left")
+    return 0
+
+
 def cmd_deathsave(args) -> int:
     r, state = Characters(_repo(args), args.campaign).death_save(args.char)
     print(f"{r} · {state}")
@@ -596,6 +623,31 @@ def build() -> argparse.ArgumentParser:
     ca.add_argument("--slot", type=int, help="slot level (default: the lowest that works)")
     ca.add_argument("--ritual", action="store_true", help="cast as a ritual, without a slot")
     ca.set_defaults(fn=cmd_cast)
+
+    rs = sub.add_parser("rest", help="short rest (spend hit dice) or long rest for a character")
+    rs.add_argument("campaign")
+    rs.add_argument("char")
+    rs.add_argument("kind", choices=["short", "long"])
+    rs.add_argument("--dice", type=int, default=0, help="hit dice to spend on a short rest")
+    rs.set_defaults(fn=cmd_rest)
+
+    lu = sub.add_parser("levelup", help="take a character up one level")
+    lu.add_argument("campaign")
+    lu.add_argument("char")
+    lu.add_argument("--roll", action="store_true", help="roll hit points instead of taking the average")
+    lu.add_argument("--asi", nargs="*", help="ability increases, e.g. str=2 or dex=1 con=1")
+    lu.add_argument("--subclass", help="when the level brings one, e.g. 'Champion'")
+    lu.add_argument("--spells", nargs="*", default=[])
+    lu.add_argument("--cantrips", nargs="*", default=[])
+    lu.add_argument("--expertise", nargs="*", default=[])
+    lu.set_defaults(fn=cmd_levelup)
+
+    us = sub.add_parser("use", help="use a limited feature (Rage, Second Wind...)")
+    us.add_argument("campaign")
+    us.add_argument("char")
+    us.add_argument("feature", nargs="+")
+    us.add_argument("--undo", action="store_true")
+    us.set_defaults(fn=cmd_use)
 
     dsv = sub.add_parser("deathsave", help="roll a death save for a character at 0 HP")
     dsv.add_argument("campaign")

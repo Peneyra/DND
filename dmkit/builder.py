@@ -109,6 +109,7 @@ def check_scores(method: str, base: dict) -> list[str]:
 
 class Rules:
     def __init__(self, root: Path):
+        self.root = Path(root)
         base = Path(root) / "rules" / "phb"
         self.races = yaml.safe_load((base / "races.yaml").read_text(encoding="utf-8"))
         self.classes = yaml.safe_load((base / "classes.yaml").read_text(encoding="utf-8"))

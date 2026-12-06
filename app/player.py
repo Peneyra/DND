@@ -254,12 +254,15 @@ if c.get("spells"):
     st.subheader("Spells")
     import spells_ui  # noqa: E402
     spells_ui.render(repo, cid, char_id, "psp", open_session)
-if c.get("notes") or c.get("backstory"):
-    with st.expander("Notes"):
-        if c.get("backstory"):
-            st.write(c["backstory"])
-        for n in c.get("notes") or []:
-            st.markdown(f"- {n}")
+import levels_ui  # noqa: E402
+st.subheader("Features")
+levels_ui.features(repo, cid, char_id, "pfeat")
+with st.expander("Rest and level up"):
+    levels_ui.rests(repo, cid, char_id, "prest")
+    levels_ui.level_up(repo, cid, char_id, "plvl")
+if c.get("backstory"):
+    with st.expander("Backstory"):
+        st.write(c["backstory"])
 
 if st.button("Switch character"):
     st.query_params.clear()

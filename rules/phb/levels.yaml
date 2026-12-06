@@ -1,0 +1,141 @@
+# What each class gains at levels 2 to 5 (plus level 1 features the class data leaves out).
+# Summaries are short and in our own words; the Player's Handbook has the full rules.
+# subclass: the level a class picks its subclass, with the options and their first feature.
+# Levels past 5 level up mechanically (hit points, slots, ability increases, spells) and list
+# "see the Player's Handbook" for features until they're written here.
+barbarian:
+  2:
+    Reckless Attack: On your first attack in a turn you can attack with advantage using Strength; attacks against you have advantage until your next turn.
+    Danger Sense: Advantage on DEX saves against effects you can see, like traps and spells, unless blinded, deafened or incapacitated.
+  3:
+    subclass:
+      label: Primal Path
+      options:
+        Path of the Berserker: "Frenzy: while raging you can make one melee weapon attack as a bonus action each turn; you take a level of exhaustion when the rage ends."
+        Path of the Totem Warrior: "Spirit Seeker and Totem Spirit: cast beast sense and speak with animals as rituals, and choose a totem (bear, eagle or wolf) that strengthens your rage."
+  5:
+    Extra Attack: Attack twice when you take the Attack action.
+    Fast Movement: Your speed rises by 10 feet while you aren't wearing heavy armor.
+bard:
+  2:
+    Jack of All Trades: Add half your proficiency bonus to ability checks you aren't proficient in.
+    Song of Rest: Allies who spend hit dice during a short rest with you regain an extra 1d6 hit points.
+  3:
+    Expertise: Double your proficiency bonus for two skills you're proficient in.
+    subclass:
+      label: Bard College
+      options:
+        College of Lore: "Bonus Proficiencies and Cutting Words: three more skills, and spend Bardic Inspiration as a reaction to subtract the die from a creature's roll."
+        College of Valor: "Bonus Proficiencies and Combat Inspiration: medium armor, shields and martial weapons, and Bardic Inspiration dice can add to damage or AC."
+  5:
+    Font of Inspiration: Bardic Inspiration comes back after a short or long rest, and the die is now a d8.
+cleric:
+  2:
+    Channel Divinity: Once per short or long rest, channel divine power. Turn Undead makes undead within 30 feet flee (WIS save); your domain adds another option.
+  5:
+    Destroy Undead: Undead of challenge rating 1/2 or lower that fail against Turn Undead are destroyed.
+druid:
+  2:
+    Wild Shape: Twice per short or long rest, turn into a beast you've seen (challenge rating 1/4, no flying or swimming speed at this level) for up to half your druid level in hours.
+    subclass:
+      label: Druid Circle
+      options:
+        Circle of the Land: "Bonus Cantrip and Natural Recovery: an extra druid cantrip, and once a day during a short rest recover spell slots totaling up to half your druid level."
+        Circle of the Moon: "Combat Wild Shape and Circle Forms: wild shape as a bonus action into beasts up to challenge rating 1, and spend slots to heal while transformed."
+  4:
+    Wild Shape Improvement: Beasts up to challenge rating 1/2, including ones that swim.
+fighter:
+  2:
+    Action Surge: Once per short or long rest, take one extra action on your turn.
+  3:
+    subclass:
+      label: Martial Archetype
+      options:
+        Champion: "Improved Critical: your weapon attacks score a critical hit on a 19 or 20."
+        Battle Master: "Combat Superiority: four d8 superiority dice and three maneuvers (like trip, disarm or riposte); dice return on a short rest."
+        Eldritch Knight: "Spellcasting and Weapon Bond: learn wizard spells (mostly abjuration and evocation), and bond with up to two weapons you can summon to your hand."
+  5:
+    Extra Attack: Attack twice when you take the Attack action.
+monk:
+  2:
+    Ki: Ki points equal to your monk level, back after a short rest. Spend 1 for Flurry of Blows (two unarmed strikes as a bonus action), Patient Defense (Dodge as a bonus action) or Step of the Wind (Disengage or Dash as a bonus action, and jump twice as far).
+    Unarmored Movement: Your speed rises by 10 feet while you wear no armor and carry no shield.
+  3:
+    Deflect Missiles: Use your reaction to cut ranged weapon damage by 1d10 + DEX + monk level; at 0 you can catch and throw it back for 1 ki.
+    subclass:
+      label: Monastic Tradition
+      options:
+        Way of the Open Hand: "Open Hand Technique: Flurry of Blows hits can knock a target prone, push it 15 feet, or stop it taking reactions."
+        Way of Shadow: "Shadow Arts: spend 2 ki to cast darkness, darkvision, pass without trace or silence, and learn minor illusion."
+        Way of the Four Elements: "Disciple of the Elements: learn elemental disciplines that spend ki to cast spells like burning hands or thunderwave."
+  4:
+    Slow Fall: Use your reaction to cut falling damage by five times your monk level.
+  5:
+    Extra Attack: Attack twice when you take the Attack action.
+    Stunning Strike: When you hit with a melee weapon attack, spend 1 ki to make the target pass a CON save or be stunned until the end of your next turn.
+paladin:
+  2:
+    Fighting Style: Choose a combat specialty (defense, dueling, great weapon fighting or protection).
+    Spellcasting: Prepare paladin spells using Charisma.
+    Divine Smite: When you hit with a melee weapon, spend a spell slot for 2d8 radiant damage, plus 1d8 per slot level above 1st and 1d8 against undead or fiends.
+  3:
+    Divine Health: You're immune to disease.
+    subclass:
+      label: Sacred Oath
+      options:
+        Oath of Devotion: "Channel Divinity: Sacred Weapon (add CHA to attacks with a weapon that glows) or Turn the Unholy."
+        Oath of the Ancients: "Channel Divinity: Nature's Wrath (vines restrain a creature) or Turn the Faithless."
+        Oath of Vengeance: "Channel Divinity: Abjure Enemy (frighten one creature) or Vow of Enmity (advantage against one creature for a minute)."
+  5:
+    Extra Attack: Attack twice when you take the Attack action.
+ranger:
+  2:
+    Fighting Style: Choose a combat specialty (archery, defense, dueling or two-weapon fighting).
+    Spellcasting: Learn ranger spells using Wisdom.
+  3:
+    Primeval Awareness: Spend a spell slot to sense certain kinds of creatures within a mile (6 in favored terrain) for a minute per slot level.
+    subclass:
+      label: Ranger Archetype
+      options:
+        Hunter: "Hunter's Prey: choose Colossus Slayer, Giant Killer or Horde Breaker for extra damage or attacks."
+        Beast Master: "Ranger's Companion: a beast companion that fights alongside you on your command."
+  5:
+    Extra Attack: Attack twice when you take the Attack action.
+rogue:
+  2:
+    Cunning Action: Dash, Disengage or Hide as a bonus action.
+  3:
+    subclass:
+      label: Roguish Archetype
+      options:
+        Thief: "Fast Hands and Second-Story Work: use objects and thieves' tools as a bonus action, and climb at full speed."
+        Assassin: "Assassinate: advantage against creatures that haven't acted yet, and hits against surprised creatures are critical."
+        Arcane Trickster: "Spellcasting and Mage Hand Legerdemain: learn wizard spells (mostly enchantment and illusion), and an invisible mage hand that can pick pockets."
+  5:
+    Uncanny Dodge: When an attacker you can see hits you, use your reaction to halve the damage.
+sorcerer:
+  2:
+    Font of Magic: Sorcery points equal to your sorcerer level, back after a long rest. Turn them into spell slots or slots into points.
+  3:
+    Metamagic: Choose two ways to bend spells with sorcery points, such as Careful, Distant, Empowered, Extended, Heightened, Quickened, Subtle or Twinned.
+warlock:
+  2:
+    Eldritch Invocations: Two invocations, like Agonizing Blast (add CHA to eldritch blast damage) or Devil's Sight. You gain more as you level.
+  3:
+    Pact Boon: Your patron grants Pact of the Chain (a special familiar), Pact of the Blade (a summoned weapon) or Pact of the Tome (a book with three extra cantrips).
+wizard:
+  1:
+    Arcane Recovery: Once a day during a short rest, recover spell slots totaling up to half your wizard level (rounded up), none of 6th level or higher.
+    Spellcasting: Learn spells into your spellbook and prepare them each day using Intelligence.
+  2:
+    subclass:
+      label: Arcane Tradition
+      options:
+        School of Abjuration: "Arcane Ward: casting abjuration spells builds a ward that absorbs damage."
+        School of Conjuration: "Minor Conjuration: conjure a small nonmagical object for an hour."
+        School of Divination: "Portent: after a long rest roll two d20s; you can swap either in for any roll you see."
+        School of Enchantment: "Hypnotic Gaze: charm a creature within 5 feet with your gaze, incapacitating it."
+        School of Evocation: "Sculpt Spells: protect chosen allies from your evocation spells."
+        School of Illusion: "Improved Minor Illusion: create both a sound and an image with one casting of minor illusion."
+        School of Necromancy: "Grim Harvest: regain hit points when your spells kill."
+        School of Transmutation: "Minor Alchemy: temporarily turn wood, stone, iron, copper or silver into another of them."
