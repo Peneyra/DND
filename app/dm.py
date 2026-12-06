@@ -524,6 +524,9 @@ with tab_party:
             import inventory_ui
             for a in chars.attacks(char_id):
                 st.caption(inventory_ui.attack_line(a))
+            if c.get("spells"):
+                import spells_ui
+                spells_ui.render(repo, cid, char_id, f"dsp-{char_id}", open_session, compact=True)
             if st.toggle("Inventory and money", key=f"invt-{char_id}"):
                 inventory_ui.inventory(repo, cid, char_id, f"dinv-{char_id}")
                 if st.button("Recalculate AC from armor carried", key=f"ac-{char_id}"):
