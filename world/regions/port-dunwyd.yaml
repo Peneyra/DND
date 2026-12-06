@@ -33,7 +33,7 @@ Districts:
     The Craftsman’s District (Industry & Shipbuilding):
       Details:
       - Masons, blacksmiths, shipwrights, and artisans fuel the city’s economy.
-      - Shipyards along The Dyfren River construct and repair merchant vessels and warships.
+      - Shipyards along The Dynfren River construct and repair merchant vessels and warships.
       - Watermills harness the river’s current, providing power for production.
     The University District (Center of Knowledge & Magic):
       Details:
@@ -55,7 +55,7 @@ Districts:
       - Naval watchtowers and cannon emplacements line the cliff’s edge, ensuring Port Dunwyd’s coastal
         defense.
       - The barracks house the city’s standing army, elite guards, and naval officers.
-    The Dyfren Bargeworks:
+    The Dynfren Bargeworks:
       description: Positioned just north of where the river meets the ocean, this facility is a critical
         transit point for raw materials and agricultural goods.
       details:
@@ -203,7 +203,7 @@ Districts:
 Infrastructure & Law Enforcement:
   Details:
   - 'The Grand Causeway: The city’s main road, cutting through its heart and linking all districts.'
-  - 'Limited Bridges & Ferries: The Dyfren River divides the city, with ferries as the primary mode of
+  - 'Limited Bridges & Ferries: The Dynfren River divides the city, with ferries as the primary mode of
     cross-city transport.'
   - 'Walls & Fortifications: Northern and eastern walls protect against land-based threats. The cliffs
     and ocean provide natural defenses, requiring little fortification.'
