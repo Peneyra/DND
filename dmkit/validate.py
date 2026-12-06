@@ -73,6 +73,30 @@ def run(root: Path | None = None) -> list[str]:
         if len(task_ids) != len(set(task_ids)):
             errors.append(f"{p.relative_to(ROOT)}: duplicate taskId")
 
+    # flag wiring: every required flag must be set by some task or listed as a DM flag
+    all_scen = {}
+    for p in sorted((ROOT / "scenarios").glob("scene-*.yaml")):
+        try:
+            d = load(p)
+        except yaml.YAMLError:
+            continue
+        if isinstance(d, dict):
+            all_scen[d.get("id")] = (p, d)
+    produced = set()
+    for _, d in all_scen.values():
+        for t in d.get("tasks", []):
+            produced.update(t.get("sets", []))
+        produced.update(f.get("flag") for f in d.get("dm_flags", []))
+    for p, d in all_scen.values():
+        for t in d.get("tasks", []):
+            for f in t.get("requires", []):
+                if f not in produced:
+                    errors.append(f"{p.relative_to(ROOT)}: task {t.get('taskId')} requires '{f}', "
+                                  "which no task sets and no dm_flags entry lists")
+            for nxt in t.get("starts", []):
+                if nxt not in all_scen:
+                    errors.append(f"{p.relative_to(ROOT)}: task {t.get('taskId')} starts unknown scenario {nxt}")
+
     camp_v = schema(ROOT, "campaign")
     delta_v = schema(ROOT, "lore-delta")
     char_v = schema(ROOT, "character")

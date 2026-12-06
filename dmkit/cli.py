@@ -93,7 +93,7 @@ def cmd_scenario(args) -> int:
         print(f"Scenario {args.id}: {sc['title']}")
         for v in scenario.task_views(repo, args.campaign, args.id):
             extra = f" missing {v.missing}" if v.missing else ""
-            cond = f"  ({v.conditions})" if v.conditions and v.status == "needs_dm_check" else ""
+            cond = f"  (trigger: {v.conditions})" if v.conditions and v.status in ("ready", "needs_dm_check") else ""
             print(f"  task {v.task}: {v.status}{extra}{cond}")
     return 0
 
@@ -101,6 +101,9 @@ def cmd_scenario(args) -> int:
 def cmd_task(args) -> int:
     flags = scenario.complete_task(_repo(args), args.campaign, args.scenario, args.task)
     print(f"task {args.task} complete" + (f", set {flags}" if flags else ""))
+    camp = _repo(args).campaign(args.campaign)
+    active = [k for k, v in (camp.get("scenarios") or {}).items() if v.get("status") == "active"]
+    print(f"active scenarios: {', '.join(active) or 'none'}")
     return 0
 
 

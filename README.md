@@ -47,3 +47,7 @@ dm lore apply thursday 0001                   # applies an approved delta to can
 Every roll comes from the session seed plus the roll number, so a session can be replayed exactly. Everything that happens goes to `campaigns/<id>/sessions/NNNN.events.jsonl`.
 
 GitHub Actions runs `dm validate` and the tests on every push and pull request.
+
+## Scenario flags
+
+Each task lists the flags it `requires` and the flags it `sets` when complete. A task can also `starts` other scenarios, the way the two tavern rumors in scene 0 lead into scenes 1 and 2. Flags that depend on a DM judgment, like whether the party tied Callaghan to the Jackals, are listed under the scenario's `dm_flags` with a note on when to set them, and you set them with `dm flag`. `dm validate` fails if a task requires a flag that nothing sets.
