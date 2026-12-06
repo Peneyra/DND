@@ -46,7 +46,8 @@ def test_picker_when_no_character_chosen(table):
     at = st_testing.AppTest.from_file(APP, default_timeout=30)
     at.run()
     assert at.title[0].value == "Who are you playing?"
-    assert set(at.radio[0].options) == {"Brandon", "Mira"}
+    assert {o.split(" · ")[0].strip("*") for o in at.radio[0].options} == {"Brandon", "Mira"}
+    assert any("Human Rogue 1 · played by Sam" in o for o in at.radio[0].options)
 
 
 def test_chat_campaign_never_offered(table):

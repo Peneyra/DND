@@ -138,7 +138,11 @@ class Rules:
                 else:
                     picks.append([skill_key(o) for o in opts])
             if picks:
-                options = sorted({o for s in picks for o in s}, key=list(SKILLS).index)
+                # skills you already get from the race or background aren't offered again
+                already = set(p.granted_skills) | {skill_key(sl[0] if isinstance(sl, list) else sl)
+                                                   for d in (r, c, b) for sl in (d.get("proficiencies") or {}).get("skills") or []
+                                                   if not isinstance(sl, list) or len(sl) == 1}
+                options = sorted({o for s in picks for o in s} - already, key=list(SKILLS).index)
                 p.choices.append(Choice(f"{src}-skills", f"{data['name'].title()} skills", options,
                                         len(picks), "skill", src))
 
@@ -216,6 +220,10 @@ class Rules:
             p.choices.append(Choice("ability-bonus", f"+{ac['amount']} to abilities",
                                     [a for a in ABILITIES if a not in ac.get("exclude", [])], ac["count"], "ability", "race"))
         return p
+
+    def hp_per_level_bonus(self, race: str) -> int:
+        traits = {str(t).lower() for t in (self.races[race].get("traits") or {})}
+        return 1 if "dwarven toughness" in traits else 0
 
     def spell_count(self, cls: str, abilities: dict) -> int:
         """Level 1 spells known or prepared, from the class's formula (at least 1)."""
@@ -321,6 +329,8 @@ class Rules:
         ac = self.catalog.armor_class([{"item": n} for n, _ in class_items], scores, cls)
         inventory = self.catalog.unpack(items)
         hp = sum(v if k == "any" else v * modifier(scores[k]) for k, v in c["hit points"].items())
+        hp_bonus = self.hp_per_level_bonus(race)  # Dwarven Toughness: +1 HP per level
+        hp += hp_bonus
         speed = int((re.search(r"(\d+) feet", str(r.get("speed", ""))) or [0, 30])[1])
         traits = ([f"{r['name'].title()}: {t}" for t in (r.get("traits") or {})]
                   + [f"{c['name'].title()}: {t}" for t in (c.get("traits") or [])]
@@ -346,7 +356,7 @@ class Rules:
             "inventory": inventory, "money": {k: plan.money.get(k, 0) for k in MONEY},
             "spells": picked("cantrip") + picked("spell") + plan.granted_spells,
             "conditions": [], "notes": traits,
-            "build": {"method": method, "base": {a: base[a] for a in ABILITIES},
+            "build": {"method": method, "base": {a: base[a] for a in ABILITIES}, "hp_per_level_bonus": hp_bonus,
                       "proficiency_bonus": proficiency_bonus(1)},
         }
         return sheet

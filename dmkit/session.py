@@ -126,3 +126,68 @@ class Session:
         lines += ["", "## Notes"] + ([f"- {e['text']}" for e in notes] or ["- none"])
         lines += ["", "## Open threads", "", "- ", ""]
         return "\n".join(lines)
+
+
+def _flag(f: str) -> str:
+    return str(f).replace("_", " ").capitalize()
+
+
+def describe(e: dict) -> str:
+    """One plain sentence for a log event, for people rather than files."""
+    t = e.get("type")
+    who = e.get("character") or e.get("combatant") or e.get("key") or ""
+    if t == "roll":
+        return f"🎲 {e.get('who') or 'DM'} rolled {e['expr']} = **{e['total']}**" + (f" ({e['reason']})" if e.get("reason") else "")
+    if t in ("ruling", "note"):
+        return f"📝 {t.capitalize()}: {e['text']}"
+    if t == "story":
+        return f"📣 Told the table: {e['text']}"
+    if t == "story_retract":
+        return f"↩ Took story post {e['id']} off the players' screens"
+    if t == "session_start":
+        return "Session started"
+    if t == "session_end":
+        return "Session ended"
+    if t == "scenario_start":
+        return f"Started scenario {e['scenario']}" + (f" (from {e['via']})" if e.get("via") else "")
+    if t == "task_complete":
+        sets = ", ".join(_flag(f) for f in e.get("flags_set") or [])
+        return f"Completed scenario {e['scenario']} task {e['task']}" + (f". Set: {sets}" if sets else "")
+    if t == "flag":
+        return f"{'Set' if e.get('value', True) else 'Cleared'} flag: {_flag(e['flag'])}"
+    if t == "npc_status":
+        return f"{e['npc']} is now {e['status']}" + (f" ({e['notes']})" if e.get("notes") else "")
+    if t == "encounter_start":
+        return f"⚔️ Started encounter: {e.get('name') or e.get('encounter')}"
+    if t == "encounter_end":
+        return f"Encounter ended after {e.get('rounds', '?')} rounds"
+    if t == "combatant_add":
+        return f"{e['key']} joined the fight (initiative {e['init']})"
+    if t == "turn":
+        return f"Round {e['round']}: {e['key']}'s turn" + (f" ({', '.join(e['expired'])} ended)" if e.get("expired") else "")
+    if t == "attack":
+        if not e.get("hit"):
+            return f"{e['attacker']} attacked {e['target']} and missed ({e['total']} vs AC {e['ac']})"
+        return f"{e['attacker']} {'critically ' if e.get('crit') else ''}hit {e['target']} for {e['damage']}"
+    if t == "hp":
+        d = e["delta"]
+        return f"{who} {'took ' + str(-d) + ' damage' if d < 0 else 'healed ' + str(d)} (now {e.get('current')})"
+    if t == "condition":
+        return f"{e['key']}: {e['condition']} {'cleared' if e.get('clear') else 'added'}" + (
+            f" for {e['rounds']} rounds" if e.get("rounds") and not e.get("clear") else "")
+    if t == "combatant_status":
+        return f"{e['key']} is {e['status']}"
+    if t == "reveal":
+        return f"Players {'now see' if e.get('revealed') else 'no longer see'} {e['key']}'s name"
+    if t == "item":
+        d = e["delta"]
+        return f"{who} {'got' if d > 0 else 'lost'} {e['item']} x{abs(d)}"
+    if t == "money":
+        if "spent_cp" in e:
+            from .equipment import show_cp
+            return f"{who} paid {show_cp(e['spent_cp'])}" + (f" ({e['reason']})" if e.get("reason") else "")
+        return f"{who} received " + ", ".join(f"{n} {c}" for c, n in (e.get("delta") or {}).items())
+    if t == "ac":
+        return f"{who}'s AC is now {e['ac']}"
+    detail = ", ".join(f"{k} {v}" for k, v in e.items() if k not in ("t", "type"))
+    return f"{str(t).replace('_', ' ').capitalize()}" + (f": {detail}" if detail else "")

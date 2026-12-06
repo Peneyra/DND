@@ -104,6 +104,7 @@ def test_dm_view_pushes_and_player_sees(table):
     assert not at.exception, at.exception
     click(at, "Start session")
     click(at, "Start scenario")
+    at.toggle(key="read-0-1").set_value(True).run()             # open the task's text
     click(at, label="📣 Push all events")
     click(at, key="push-0-1-results-1")
     at.text_area[0].input("A cold wind.")
@@ -115,6 +116,8 @@ def test_dm_view_pushes_and_player_sees(table):
     assert texts[5] == "A cold wind."
 
     click(at, key="retract-0")
+    assert len(Story(Repo(), "t").entries()) == 6                 # asks first
+    click(at, key="retract-0-yes")
     assert [e["id"] for e in Story(Repo(), "t").entries()][0] == 1
 
     pv = st_testing.AppTest.from_file(PLAYER_APP, default_timeout=30)

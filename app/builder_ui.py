@@ -148,8 +148,8 @@ def scores_editor(method: str, key, race_bonus: dict) -> dict:
                 step_up = POINT_COST.get(v + 1, 99) - POINT_COST.get(v, 0) if method == "point-buy" else 0
                 can_up = v < hi and (left is None or step_up <= left) and not (method == "house-72" and sum(base.values()) >= 72)
                 st.button("−", key=key(f"dn-{a}"), on_click=_step, args=(skey, -1), disabled=v <= lo, width=40)
-                st.markdown(f"<div style='font-size:1.6rem;font-weight:600;line-height:1'>{v}</div>",
-                            unsafe_allow_html=True, width=40, text_alignment="center")
+                # a flat, disabled button lines up with the − and + beside it
+                st.button(f"**{v}**", key=key(f"val-{a}"), type="tertiary", width=40)  # does nothing when tapped
                 st.button("+", key=key(f"up-{a}"), on_click=_step, args=(skey, 1), disabled=not can_up, width=40)
             st.markdown(f"→ **{final}** ({modifier(final):+d})", width="content")
     if method == "point-buy":
@@ -232,7 +232,15 @@ def render(repo, cid: str, key: str = "build", fixed_player: str | None = None) 
     if sheet:
         st.success(f"Ready: {sheet['name']}, {nice(sheet['race'])} {nice(sheet['class'])} · HP {sheet['hp']['max']} · "
                    f"AC {sheet['ac']} · speed {sheet['speed']} ft")
-        st.caption("Skills: " + ", ".join(nice(s) for s in sheet["proficiencies"]["skills"]))
+        with st.container(border=True):  # a preview of the sheet before it's saved
+            st.markdown("   ".join(f"**{a.upper()}** {v} ({modifier(v):+d})" for a, v in sheet["abilities"].items()))
+            st.caption("Skills: " + ", ".join(nice(s) for s in sheet["proficiencies"]["skills"]))
+            for a in cat.attacks(sheet):
+                st.caption(f"{nice(a['weapon'])}: {a['bonus']:+d} to hit, {a['damage']} {a['damage_type']}")
+            gear = [e["item"] + (f" x{e['qty']}" if e["qty"] > 1 else "") for e in sheet["inventory"]]
+            st.caption("Gear: " + ", ".join(gear))
+            if sheet.get("spells"):
+                st.caption("Spells: " + ", ".join(nice(x) for x in sheet["spells"]))
     else:
         st.info("Still needed:\n" + "\n".join(f"- {p}" for p in problems))
     if st.button("Create character", type="primary", disabled=sheet is None, key=k("create")):

@@ -37,7 +37,7 @@ def click(at, label):
 
 
 def messages(at):
-    return [m.value for m in (*at.success, *at.error, *at.warning)]
+    return [m.value for m in (*at.success, *at.error, *at.warning, *at.toast)]
 
 
 def test_loads_and_needs_a_session(app):
@@ -50,9 +50,12 @@ def test_session_scenario_and_flags(app):
     assert Repo().campaign("t")["current_session"] == 1
     click(app, "Start scenario")                           # scenario 0 is first
     click(app, "Complete task 1")
+    assert Repo().campaign("t").get("flags") in (None, [])  # asks first
+    click(app, "Yes, complete task 1")
     camp = Repo().campaign("t")
     assert "recovered_at_fiddle" in camp["flags"]
     click(app, "Complete task 3")                          # raid rumor starts scenario 2
+    click(app, "Yes, complete task 3")
     assert Repo().campaign("t")["scenarios"]["2"]["status"] == "active"
 
 
@@ -93,9 +96,9 @@ def press(at, key):
 def test_dice_and_party_checks(app):
     click(app, "Start session")
     press(app, "roll-brandon")
-    assert any(m.startswith("STR check: d20") for m in messages(app))
+    assert any("STR check: d20" in m for m in messages(app))
     press(app, "FormSubmitter:dice-Roll")
-    assert any(m.startswith("d20:") for m in messages(app))
+    assert any("d20:" in m and "STR" not in m for m in messages(app))
     from dmkit.session import Session
     rolls = [e for e in Session(Repo(), "t").events() if e["type"] == "roll"]
     assert len(rolls) == 2

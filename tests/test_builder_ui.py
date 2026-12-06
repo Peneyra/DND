@@ -83,7 +83,7 @@ def test_player_builds_when_party_is_empty(camp):
     at.run()
     assert not at.exception, at.exception
     assert "mira" in Characters(Repo(), "t").ids()
-    assert any(r.options == ["Mira"] for r in at.radio)      # now offered in the picker
+    assert any(len(r.options) == 1 and r.options[0].startswith("**Mira**") for r in at.radio)  # now offered in the picker
 
 
 def test_ability_method_setting(camp):
