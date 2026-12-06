@@ -177,7 +177,7 @@ def cmd_character(args) -> int:
 
 
 def cmd_build(args) -> int:
-    from .builder import BuildError, Rules
+    from .builder import DEFAULT_METHOD, BuildError, Rules
     from .data import load_yaml
     repo = _repo(args)
     rules = Rules(repo.paths.root)
@@ -193,7 +193,7 @@ def cmd_build(args) -> int:
             print("    " + " | ".join(map(str, ch.options)))
         return 0
     spec = load_yaml(Path(args.spec))
-    spec.setdefault("method", (repo.campaign(args.campaign).get("rules") or {}).get("ability_method", "house-72"))
+    spec.setdefault("method", (repo.campaign(args.campaign).get("rules") or {}).get("ability_method", DEFAULT_METHOD))
     try:
         sheet = rules.build(spec)
     except BuildError as e:

@@ -95,6 +95,15 @@ def test_cleric_prepared_spells_use_wisdom():
     assert ch["spells"].count == 1 + 4                                          # 1 + WIS 19 mod
 
 
+def test_default_is_point_buy():
+    from dmkit.builder import DEFAULT_METHOD
+    assert DEFAULT_METHOD == "point-buy"
+    s = spec("human", "fighter", "soldier")
+    s.pop("method")
+    with pytest.raises(BuildError, match="point-buy scores must be 8 to 15"):    # BASE72 has a 16
+        RULES.build(s)
+
+
 @pytest.mark.parametrize("method,base,ok", [
     ("house-72", BASE72, True),
     ("house-72", {**BASE72, "str": 9}, False),                                 # 73
@@ -114,11 +123,12 @@ def test_cli_build_saves_to_party(repo_copy, tmp_path):
     import yaml
     cli.main(["campaign", "new", "t"])
     f = tmp_path / "mira.yaml"
-    s = spec("dwarf (hill)", "cleric", "acolyte", name="Mira", id="mira")
-    s.pop("method")                                                              # comes from the campaign
+    pb = {"str": 8, "dex": 15, "con": 14, "int": 12, "wis": 10, "cha": 13}         # 27 points
+    s = spec("dwarf (hill)", "cleric", "acolyte", name="Mira", id="mira", base=pb)
+    s.pop("method")                                                              # campaign default: point buy
     f.write_text(yaml.safe_dump(s))
     assert cli.main(["build", "character", "t", str(f)]) == 0
     assert Repo().campaign("t")["party"] == ["mira"]
-    assert Characters(Repo(), "t").get("mira")["build"]["method"] == "house-72"
+    assert Characters(Repo(), "t").get("mira")["build"]["method"] == "point-buy"
     assert cli.main(["build", "character", "t", str(f)]) == 1                    # already exists
     assert cli.main(["validate"]) == 0

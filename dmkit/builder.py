@@ -25,12 +25,14 @@ LANGUAGES = ["Common", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Half
              "Celestial", "Draconic", "Deep Speech", "Infernal", "Primordial", "Sylvan", "Undercommon"]
 MONEY = ("cp", "sp", "ep", "gp", "pp")
 
-# Ability score methods. "house-72" is the rule from the original app.
+# Ability score methods. Point buy (Player's Handbook) is the default; the old app's
+# 72-total house rule stays available for campaigns that want it.
+DEFAULT_METHOD = "point-buy"
 METHODS = {
-    "house-72": "Each score 8 to 18, all six adding up to exactly 72 (the original app's house rule)",
-    "point-buy": "Standard 27-point buy: scores 8 to 15, costs 0/1/2/3/4/5/7/9",
+    "point-buy": "Player's Handbook point buy: 27 points, scores 8 to 15 before race bonuses",
     "standard-array": "Assign 15, 14, 13, 12, 10 and 8",
     "rolled": "Enter scores rolled at the table (3 to 18 each)",
+    "house-72": "House rule: each score 8 to 18, all six adding up to exactly 72 (the old app's rule)",
 }
 POINT_COST = {8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9}
 STANDARD_ARRAY = [15, 14, 13, 12, 10, 8]
@@ -247,7 +249,7 @@ class Rules:
             raise BuildError(problems)
         race, cls, bg = spec["race"], spec["class"], spec["background"]
         plan = self.plan(race, cls, bg)
-        method = spec.get("method", "house-72")
+        method = spec.get("method", DEFAULT_METHOD)
         base = spec.get("base") or {}
         problems += check_scores(method, base)
         picks = {k: list(v) if isinstance(v, (list, tuple)) else [v] for k, v in (spec.get("picks") or {}).items()}

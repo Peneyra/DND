@@ -112,9 +112,9 @@ The builder makes level 1 characters from `rules/phb/` (races, classes, backgrou
 It handles racial ability bonuses (including the half-elf's two +1s), skill picks, the replacement pick when you get the same skill twice, languages, tools, starting equipment and money, fighting styles, background specialties, draconic ancestry, cantrips, and level 1 spells (the count follows the class formula, such as 1 + WIS for clerics). Hit points come from the class, armor class from the starting armor and shield, and speed from the race. It won't create a character until every choice is valid, and it lists what's still missing.
 
 Each campaign picks an ability score method (DM view, Party tab):
-- `house-72` (default): each score 8 to 18, adding up to exactly 72. This is the original app's house rule.
-- `point-buy`: the standard 27 points
+- `point-buy` (default): the Player's Handbook point buy. 27 points; every score starts at 8 and can go up to 15 before race bonuses. Costs: 9 = 1, 10 = 2, 11 = 3, 12 = 4, 13 = 5, 14 = 7, 15 = 9.
 - `standard-array`: 15, 14, 13, 12, 10, 8
 - `rolled`: enter scores rolled at the table
+- `house-72`: the old app's house rule, each score 8 to 18 adding up to exactly 72
 
 From the command line: `dm build options --race half-elf --class rogue --background criminal` lists the choices, and `dm build character <campaign> <file.yaml>` builds from a file.

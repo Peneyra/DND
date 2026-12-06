@@ -9,4 +9,4 @@ scenarios: {}
 location: Ye Ol' Fiddle, Port Dunwyd
 in_world_date: unset
 rules:
-  ability_method: house-72
+  ability_method: point-buy
