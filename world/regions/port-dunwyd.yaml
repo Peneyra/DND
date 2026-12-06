@@ -683,6 +683,36 @@ Locations:
         learn who they are.
       - While many customers are forgettable, a few steady regulars may prove useful if trust is built
         over time.
+- The Tidewater Kettle:
+    Overview:
+      Description: A cramped food shack where the Grand Harbor meets the river mouth, the closest hot
+        meal to the ocean piers. It sells cheap wine and fish stew to sailors and passengers fresh off
+        the ships.
+      Role in Port Dunwyd: Unremarkable on the surface. In secret, Astrid Haavik's crew uses it to drug
+        newly arrived travelers with Harbor Fog and haul them off to her warehouse at the barge docks.
+    Atmosphere and Layout:
+      Exterior:
+      - A lean-to of salt-gray planks against a harbor storehouse, with a smoking stovepipe and a hand-painted
+        kettle on a board over the door.
+      - A muddy lane runs behind the shack, wide enough for a wagon.
+      Interior:
+      - A counter, two long benches and a stewpot that never goes cold.
+    People:
+      Owner:
+        Name: Hobb Mattick
+        Description: Human, Mid 40s, Evasive
+        Details:
+        - Paid by the crew to look the other way. Swears he's never seen anyone who asks.
+        - Folds under pressure or a decent bribe. Knows only that the wagon goes to a warehouse at the
+          barge docks.
+    Services and Offerings:
+      Food and Drink:
+      - Item: Harbor Red
+        Price: 3 copper per cup
+        Description: Sour, cheap wine. The crew's choice for dosing.
+      - Item: Fish Stew
+        Price: 6 copper per bowl
+        Description: Thin but hot, served with a heel of bread.
 Conclusion: Despite its rugged exterior, Port Dunwyd is a flourishing trade city, where merchants, scholars,
   and warriors mingle under the sea breeze. It is a city where wealth, power, and ambition clash—and only
   the strong thrive.

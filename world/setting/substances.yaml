@@ -1,0 +1,16 @@
+# Canon: drugs, poisons and other substances
+substances:
+  Harbor Fog:
+    Description: A black-market sedative brewed from the seeds and flowers of a pale nightshade. Dockside
+      slang names it for the way it wipes a stretch of time away. It is nearly tasteless in wine or ale.
+    Effect:
+    - Ingested. A creature that drinks a full dose must succeed on a DC 15 Constitution saving throw or
+      fall unconscious for about four hours.
+    - On waking, the creature remembers nothing from shortly before it drank until it woke. It still remembers
+      everything before that.
+    - Taking damage, or being shaken awake by another creature as an action, wakes a sleeper early, but
+      the memory gap stays.
+    Source: Not sold openly in Port Dunwyd. It reaches the city through smuggling channels, including
+      Astrid Haavik's.
+    Use in the story: Astrid Haavik's crew uses it at The Tidewater Kettle to abduct newcomers (scenarios
+      0 and 1). The adventurers lost their first hours in the city to it.

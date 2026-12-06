@@ -8,7 +8,9 @@ background: Ambitious Merchant and Smuggling Mastermind
 alignment: neutral evil
 backstory: Astrid Haavik is the representative of the Nordfjell traders who holds the High-End Commerce
   seat on the trade council. She has orchestrated a smuggling operation to introduce fraudulent vanity
-  magical items into the high-end market while avoiding Arcanum oversight.
+  magical items into the high-end market while avoiding Arcanum oversight. To staff her warehouse without
+  locals, her crew abducts newly arrived travelers. They drug them with Harbor Fog at The Tidewater Kettle,
+  a harbor food shack whose owner, Hobb Mattick, is paid to look away.
 xp: 0
 stats:
   str: 10

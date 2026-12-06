@@ -1,0 +1,50 @@
+# Canon NPC. First appears in scenario 1 (mentioned in scenario 0).
+id: hobb-mattick
+name: Hobb Mattick
+classtype: Commoner
+level: 1
+race: human
+background: Food Shack Owner
+alignment: neutral
+backstory: Hobb runs The Tidewater Kettle, a food shack where the Grand Harbor meets the river mouth.
+  He feeds sailors and newly landed passengers cheap wine and fish stew. Astrid Haavik's crew pays him
+  to let them drug newcomers in his shack and haul them off in a wagon from behind it. He doesn't know
+  who the crew works for, only that their wagon goes to a warehouse at the barge docks. He tells himself
+  it's none of his business. He is a coward, not a fighter, and folds under pressure or a decent bribe.
+xp: 0
+stats:
+  str: 11
+  dex: 10
+  con: 12
+  int: 10
+  wis: 12
+  cha: 11
+appearance:
+  age: 46
+  height: 5.6
+  height_unit: feet
+  weight: 185
+  eyes: brown
+  skin: weathered
+  hair: thinning black
+  phys_desc: Thick-armed and soft-bellied, with a stained apron and a habit of not meeting anyone's eyes.
+inventory:
+  bag_1:
+  - Ladle
+  - Purse of crew payments hidden under the floorboards
+  money:
+    pp: 0
+    ep: 0
+    gp: 12
+    sp: 30
+    cp: 45
+  equipment:
+  - Stained apron
+  - Kitchen knife
+  treasure: []
+abilities:
+  cantrips: []
+  spells: []
+  feats: []
+relationships: []
+canon_notes: []
