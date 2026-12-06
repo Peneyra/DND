@@ -119,6 +119,17 @@ def run(root: Path | None = None) -> list[str]:
                 char_ids.add(d.get("id"))
                 if d.get("id") != p.stem:
                     errors.append(f"{p.relative_to(ROOT)}: id '{d.get('id')}' must match file name")
+        enc_v = schema(ROOT, "encounter")
+        enc_files = ([cdir / "encounter.yaml"] if (cdir / "encounter.yaml").exists() else []) + \
+            (sorted((cdir / "encounters").glob("*.yaml")) if (cdir / "encounters").exists() else [])
+        for p in enc_files:
+            d = check(enc_v, p)
+            if isinstance(d, dict):
+                for c in d.get("combatants", []):
+                    if c.get("kind") == "pc" and c.get("ref") not in char_ids:
+                        errors.append(f"{p.relative_to(ROOT)}: combatant '{c.get('key')}' has no character sheet")
+                    if c.get("kind") == "npc" and c.get("ref") not in npcs:
+                        errors.append(f"{p.relative_to(ROOT)}: combatant '{c.get('key')}' is not a canon NPC")
         if cf.exists() and isinstance(camp_data := load(cf), dict):
             for member in camp_data.get("party") or []:
                 if member not in char_ids:
