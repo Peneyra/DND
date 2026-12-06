@@ -75,6 +75,7 @@ def run(root: Path | None = None) -> list[str]:
 
     camp_v = schema(ROOT, "campaign")
     delta_v = schema(ROOT, "lore-delta")
+    char_v = schema(ROOT, "character")
     for cdir in sorted((ROOT / "campaigns").iterdir()):
         if not cdir.is_dir():
             continue
@@ -87,6 +88,17 @@ def run(root: Path | None = None) -> list[str]:
                         errors.append(f"{cf.relative_to(ROOT)}: npc_status for unknown NPC '{nid}'")
         for p in sorted((cdir / "lore-deltas").glob("*.yaml")) if (cdir / "lore-deltas").exists() else []:
             check(delta_v, p)
+        char_ids = set()
+        for p in sorted((cdir / "characters").glob("*.yaml")) if (cdir / "characters").exists() else []:
+            d = check(char_v, p)
+            if isinstance(d, dict):
+                char_ids.add(d.get("id"))
+                if d.get("id") != p.stem:
+                    errors.append(f"{p.relative_to(ROOT)}: id '{d.get('id')}' must match file name")
+        if cf.exists() and isinstance(camp_data := load(cf), dict):
+            for member in camp_data.get("party") or []:
+                if member not in char_ids:
+                    errors.append(f"{cf.relative_to(ROOT)}: party member '{member}' has no file in characters/")
 
     run.summary = f"{len(npcs)} NPCs, {len(ids)} scenarios"
     return errors

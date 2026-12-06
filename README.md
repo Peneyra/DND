@@ -32,6 +32,11 @@ dm scenario status thursday 1                 # which tasks are ready, blocked, 
 dm roll thursday "d20+5 adv" --who Brandon --why "Stealth"
 dm task complete thursday 1 0                 # records progress and sets the task's flags
 dm flag thursday warehouse_located
+dm character new thursday brandon --name Brandon --player Sam --class rogue --race human \
+   --abilities 10,16,12,13,11,14 --hp 9 --ac 14
+dm character show thursday brandon            # modifiers and skill bonuses are computed, not stored
+dm check thursday brandon stealth --adv       # rolls d20 + the sheet's bonus, logged to the session
+dm hp thursday brandon -4                     # damage uses temp HP first; healing caps at max
 dm npc thursday kaelthorn dead                # campaign outcome; canon is untouched
 dm ruling thursday "Crates count as half cover"
 dm session end thursday                       # writes the summary and a blank lore delta
