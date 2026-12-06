@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Encounter (active in campaigns/<id>/encounter.yaml, archived in encounters/)",
+  "type": "object",
+  "required": [
+    "number",
+    "name",
+    "round",
+    "turn",
+    "combatants"
+  ],
+  "properties": {
+    "number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "session": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "round": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "turn": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "combatants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "kind",
+          "init",
+          "init_bonus",
+          "ac",
+          "conditions",
+          "status"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "pc",
+              "npc",
+              "template",
+              "custom"
+            ]
+          },
+          "ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "character id, NPC id, or <scenario>:<template>"
+          },
+          "init": {
+            "type": "integer"
+          },
+          "init_bonus": {
+            "type": "integer"
+          },
+          "ac": {
+            "type": "integer"
+          },
+          "hp": {
+            "type": "object",
+            "required": [
+              "max",
+              "current"
+            ],
+            "properties": {
+              "max": {
+                "type": "integer"
+              },
+              "current": {
+                "type": "integer"
+              },
+              "temp": {
+                "type": "integer"
+              }
+            }
+          },
+          "status": {
+            "enum": [
+              "up",
+              "down",
+              "dead",
+              "fled"
+            ]
+          },
+          "conditions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "rounds": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "class": {
+            "type": "string",
+            "description": "Class picked for a template creature"
+          }
+        },
+        "if": {
+          "properties": {
+            "kind": {
+              "const": "pc"
+            }
+          }
+        },
+        "then": {
+          "not": {
+            "required": [
+              "hp"
+            ]
+          },
+          "description": "PC hit points live on the character sheet"
+        },
+        "else": {
+          "required": [
+            "hp"
+          ]
+        }
+      }
+    }
+  }
+}

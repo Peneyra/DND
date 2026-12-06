@@ -20,6 +20,16 @@ Examples
   dm character show thursday brandon
   dm check thursday brandon stealth --adv
   dm hp thursday brandon -4
+  dm encounter start thursday --name "Warehouse ambush"
+  dm encounter add thursday pc brandon --init 17
+  dm encounter add thursday template 1:security --count 3
+  dm encounter add thursday npc kaelthorn
+  dm encounter add thursday custom Wolf --count 2 --hp 11 --ac 13 --dex 15
+  dm encounter next thursday
+  dm attack thursday brandon warehouse-guard-2 --bonus 5 --damage 1d6+3
+  dm damage thursday kaelthorn 9
+  dm condition thursday brandon poisoned --rounds 3
+  dm encounter end thursday
 """
 from __future__ import annotations
 
@@ -28,6 +38,7 @@ import shutil
 import sys
 
 from . import lore, scenario, validate
+from .combat import CombatError, Encounter
 from .characters import Characters, check_bonus, modifier, proficiency_bonus, SKILLS
 from .data import Repo
 from .session import Session, SessionError
@@ -182,6 +193,95 @@ def cmd_hp(args) -> int:
     return 0
 
 
+def _row(enc: Encounter, c: dict, current: bool) -> str:
+    hp = enc.hp_of(c)
+    hp_s = f"{hp['current']}/{hp['max']}" + (f"+{hp['temp']}" if hp.get("temp") else "")
+    conds = ", ".join(x["name"] + (f" ({x['rounds']})" if x.get("rounds") else "") for x in c["conditions"])
+    status = "" if c.get("status", "up") == "up" else f"  [{c['status']}]"
+    return (f"{'>' if current else ' '} {c['init']:>3}  {c['key']:<28} HP {hp_s:<9} AC {c['ac']}"
+            f"{status}{'  ' + conds if conds else ''}")
+
+
+def cmd_encounter(args) -> int:
+    enc = Encounter(_repo(args), args.campaign)
+    a = args.action
+    if a == "start":
+        n = enc.start(args.name)
+        print(f"encounter {n} started. Add combatants, then: dm encounter next {args.campaign}")
+        return 0
+    if a == "end":
+        path, downed = enc.end()
+        print(f"encounter saved to {path}")
+        for nid in downed:
+            print(f"  {nid} is down. If they died, record it: dm npc {args.campaign} {nid} dead")
+        return 0
+    if a == "add":
+        if args.kind == "pc":
+            added = [enc.add_pc(args.ref, args.init)]
+        elif args.kind == "npc":
+            added = [enc.add_npc(args.ref, args.init, args.hp, args.ac)]
+        elif args.kind == "template":
+            sid, _, key = args.ref.partition(":")
+            if not key:
+                print("error: template is <scenario>:<template>, e.g. 1:security", file=sys.stderr)
+                return 1
+            added = enc.add_template(int(sid), key, args.count, args.init, args.hp, args.ac)
+        else:
+            if args.hp is None or args.ac is None:
+                print("error: custom combatants need --hp and --ac", file=sys.stderr)
+                return 1
+            added = enc.add_group(args.ref, args.count, args.dex, args.hp, args.ac, "custom", None, args.init)
+        for c in added:
+            print(f"added {c['key']} (initiative {c['init']}, AC {c['ac']}, HP {enc.hp_of(c)['max']})")
+        return 0
+    if a == "next":
+        t = enc.next_turn()
+        c = t["combatant"]
+        print(f"Round {t['round']}: {c['name']}'s turn" + (f" ({', '.join(t['expired'])} ended)" if t["expired"] else ""))
+        if c["kind"] == "pc" and enc.hp_of(c)["current"] == 0:
+            print(f"  {c['name']} is at 0 HP: roll a death save")
+        return 0
+    st = enc.state()
+    print(f"{st['name']}, round {st['round']}")
+    for i, c in enumerate(st["combatants"]):
+        print(_row(enc, c, st["round"] > 0 and i == st["turn"]))
+    return 0
+
+
+def cmd_attack(args) -> int:
+    mode = "adv" if args.adv else "dis" if args.dis else None
+    r = Encounter(_repo(args), args.campaign).attack(args.attacker, args.target, args.bonus, args.damage, mode)
+    line = f"{r['roll']} vs AC {r['ac']}: "
+    if r["crit"]:
+        line += "CRITICAL HIT. "
+    elif r["natural"] == 1:
+        line += "natural 1, miss."
+    line += (f"hit for {r['damage']} ({r['damage_roll']}). {args.target} at {r['hp']['current']} HP"
+             if r["hit"] else ("" if r["natural"] == 1 else "miss."))
+    print(line)
+    return 0
+
+
+def cmd_damage(sign):
+    def run(args) -> int:
+        hp = Encounter(_repo(args), args.campaign).apply(args.target, sign * args.amount)
+        print(f"{args.target}: {hp['current']}/{hp['max']} HP")
+        return 0
+    return run
+
+
+def cmd_condition(args) -> int:
+    conds = Encounter(_repo(args), args.campaign).condition(args.target, args.condition, args.rounds, args.clear)
+    print(f"{args.target}: " + (", ".join(c["name"] for c in conds) or "no conditions"))
+    return 0
+
+
+def cmd_status(args) -> int:
+    Encounter(_repo(args), args.campaign).set_status(args.target, args.status)
+    print(f"{args.target}: {args.status}")
+    return 0
+
+
 def build() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dm", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -271,6 +371,51 @@ def build() -> argparse.ArgumentParser:
     hp.add_argument("delta", type=int)
     hp.set_defaults(fn=cmd_hp)
 
+    en = sub.add_parser("encounter", help="run a fight: start, add, next, show, end")
+    en.add_argument("action", choices=["start", "add", "next", "show", "end"])
+    en.add_argument("campaign")
+    en.add_argument("kind", nargs="?", choices=["pc", "npc", "template", "custom"], help="for add")
+    en.add_argument("ref", nargs="?", help="character id, NPC id, <scenario>:<template>, or a name")
+    en.add_argument("--name", help="encounter name (start)")
+    en.add_argument("--init", type=int, help="use this initiative instead of rolling")
+    en.add_argument("--count", type=int, default=1)
+    en.add_argument("--hp", type=int)
+    en.add_argument("--ac", type=int)
+    en.add_argument("--dex", type=int, default=10, help="DEX score for custom combatants")
+    en.set_defaults(fn=cmd_encounter)
+
+    at = sub.add_parser("attack", help="roll an attack and apply damage on a hit")
+    at.add_argument("campaign")
+    at.add_argument("attacker")
+    at.add_argument("target")
+    at.add_argument("--bonus", type=int, required=True, help="attack bonus")
+    at.add_argument("--damage", required=True, help="damage dice, e.g. 1d8+3 (doubled on a crit)")
+    ag = at.add_mutually_exclusive_group()
+    ag.add_argument("--adv", action="store_true")
+    ag.add_argument("--dis", action="store_true")
+    at.set_defaults(fn=cmd_attack)
+
+    for name, sign, help_ in (("damage", -1, "damage a combatant"), ("heal", 1, "heal a combatant")):
+        x = sub.add_parser(name, help=help_)
+        x.add_argument("campaign")
+        x.add_argument("target")
+        x.add_argument("amount", type=int)
+        x.set_defaults(fn=cmd_damage(sign))
+
+    co = sub.add_parser("condition", help="add or clear a condition, optionally for N rounds")
+    co.add_argument("campaign")
+    co.add_argument("target")
+    co.add_argument("condition")
+    co.add_argument("--rounds", type=int)
+    co.add_argument("--clear", action="store_true")
+    co.set_defaults(fn=cmd_condition)
+
+    stt = sub.add_parser("status", help="mark a combatant up, down, dead, or fled")
+    stt.add_argument("campaign")
+    stt.add_argument("target")
+    stt.add_argument("status", choices=["up", "down", "dead", "fled"])
+    stt.set_defaults(fn=cmd_status)
+
     lo = sub.add_parser("lore", help="apply an approved lore delta to canon")
     lo.add_argument("action", choices=["apply"])
     lo.add_argument("campaign")
@@ -283,7 +428,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build().parse_args(argv)
     try:
         return args.fn(args) or 0
-    except (SessionError, lore.LoreError, KeyError, ValueError, RuntimeError) as e:
+    except (SessionError, lore.LoreError, CombatError, KeyError, ValueError, RuntimeError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 

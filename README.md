@@ -37,6 +37,15 @@ dm character new thursday brandon --name Brandon --player Sam --class rogue --ra
 dm character show thursday brandon            # modifiers and skill bonuses are computed, not stored
 dm check thursday brandon stealth --adv       # rolls d20 + the sheet's bonus, logged to the session
 dm hp thursday brandon -4                     # damage uses temp HP first; healing caps at max
+dm encounter start thursday --name "Ambush"   # combat, all rolls logged and replayable
+dm encounter add thursday pc brandon --init 17           # players can roll their own initiative
+dm encounter add thursday template 1:security --count 3  # identical creatures share one roll
+dm encounter add thursday npc kaelthorn                  # HP and AC estimated if not given
+dm encounter next thursday                    # advances turns, skips downed monsters, ticks conditions
+dm attack thursday brandon warehouse-guard-2 --bonus 5 --damage 1d6+3   # crits double the dice
+dm condition thursday brandon poisoned --rounds 3
+dm encounter show thursday
+dm encounter end thursday                     # archived to campaigns/<id>/encounters/
 dm npc thursday kaelthorn dead                # campaign outcome; canon is untouched
 dm ruling thursday "Crates count as half cover"
 dm session end thursday                       # writes the summary and a blank lore delta
@@ -47,3 +56,11 @@ dm lore apply thursday 0001                   # applies an approved delta to can
 Every roll comes from the session seed plus the roll number, so a session can be replayed exactly. Everything that happens goes to `campaigns/<id>/sessions/NNNN.events.jsonl`.
 
 GitHub Actions runs `dm validate` and the tests on every push and pull request.
+
+## Combat estimates
+
+NPCs and scenario templates don't store hit points or armor class, so `dm encounter add` estimates them. Pass `--hp` or `--ac` to override.
+
+- **Hit points:** maximum hit die at level 1, then the rounded-up average per level, plus the Constitution modifier per level. The hit die comes from the class (d8 if unknown).
+- **Armor class:** matched from the armor named in the creature's equipment, with the Dexterity cap and +2 for a shield. With no armor it's 10 + Dexterity, or Unarmored Defense for barbarians and monks.
+- **Template choices:** where a template lists options (the raider's class, some stats), each creature gets its own pick from a logged roll.
