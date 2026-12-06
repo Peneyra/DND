@@ -374,6 +374,12 @@ class Rules:
                     class_items += got
         ac = self.catalog.armor_class([{"item": n} for n, _ in class_items], scores, cls, sub.get("unarmored_ac"))
         inventory = self.catalog.unpack(items)
+        armors = [e for e in inventory if self.catalog.kind(e["item"]) == "armor" and e["item"] != "shield"]
+        best = max(armors, key=lambda e: self.catalog.armor[self.catalog.canon(e["item"])]["ac"], default=None)
+        for e in inventory:  # wear the best armor, carry the shield, have weapons ready
+            k = self.catalog.kind(e["item"])
+            if k == "weapon" or e["item"] == "shield" or e is best:
+                e["equipped"] = True
         hp = sum(v if k == "any" else v * modifier(scores[k]) for k, v in c["hit points"].items())
         hp_bonus = self.hp_per_level_bonus(race) + int(sub.get("hp_per_level", 0))  # Dwarven Toughness, Draconic Resilience
         hp += hp_bonus

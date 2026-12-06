@@ -113,6 +113,9 @@ def table(repo_copy, monkeypatch):
 def test_attack_and_damage_rolls_are_logged(table):
     chars = Characters(Repo(), "t")
     r = chars.attack_roll("thym", "longsword", "adv")
+    assert chars.attacks("thym")[0]["two_handed"] is None            # the shield takes a hand
+    chars.equip("thym", "shield", False)
+    assert chars.get("thym")["ac"] == 16                              # chain mail without the shield
     d = chars.damage_roll("thym", "longsword", crit=True, two_handed=True)
     assert len(r.dice[0]) == 2 and d.expr.startswith("2d10")   # advantage rolls two d20s
     rolls = [e for e in Session(Repo(), "t").events() if e["type"] == "roll"]
@@ -131,7 +134,7 @@ def test_cli_weapon_attack_and_show(table, capsys):
     capsys.readouterr()
     dm("character", "show", "t", "thym")
     out = capsys.readouterr().out
-    assert "Attack: longsword +1 to hit, 1d8-1 slashing (two hands 1d10-1)" in out and "Purse:" in out   # STR 9, proficient
+    assert "Attack: longsword +1 to hit, 1d8-1 slashing" in out and "two hands" not in out and "Purse:" in out   # STR 9, proficient
     assert cli.main(["attack", "t", "thym", "wolf"]) == 1     # no weapon and no numbers
 
 
