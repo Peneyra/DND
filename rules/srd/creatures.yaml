@@ -1,0 +1,23 @@
+# Common foes from the 5e System Reference Document (SRD 5.1, CC BY 4.0): enough to run a
+# fight without typing numbers. hp is the stat block's average. attacks: bonus to hit and
+# damage dice; notes carry riders the DM applies by hand.
+wolf: {name: Wolf, ac: 13, hp: 11, dex: 15, speed: 40, attacks: [{name: Bite, bonus: 4, damage: 2d4+2, type: piercing, notes: "DC 11 STR save or knocked prone"}]}
+dire wolf: {name: Dire Wolf, ac: 14, hp: 37, dex: 15, speed: 50, attacks: [{name: Bite, bonus: 5, damage: 2d6+3, type: piercing, notes: "DC 13 STR save or knocked prone"}]}
+giant rat: {name: Giant Rat, ac: 12, hp: 7, dex: 15, speed: 30, attacks: [{name: Bite, bonus: 4, damage: 1d4+2, type: piercing}]}
+giant spider: {name: Giant Spider, ac: 14, hp: 26, dex: 16, speed: 30, attacks: [{name: Bite, bonus: 5, damage: 1d8+3, type: piercing, notes: "plus 2d8 poison, DC 11 CON save for half"}, {name: Web, bonus: 5, damage: "0", type: none, notes: "range 30/60, target restrained (DC 12 STR to escape)"}]}
+goblin: {name: Goblin, ac: 15, hp: 7, dex: 14, speed: 30, attacks: [{name: Scimitar, bonus: 4, damage: 1d6+2, type: slashing}, {name: Shortbow, bonus: 4, damage: 1d6+2, type: piercing, notes: "range 80/320"}]}
+hobgoblin: {name: Hobgoblin, ac: 18, hp: 11, dex: 12, speed: 30, attacks: [{name: Longsword, bonus: 3, damage: 1d8+1, type: slashing}, {name: Longbow, bonus: 3, damage: 1d8+1, type: piercing, notes: "range 150/600"}]}
+bugbear: {name: Bugbear, ac: 16, hp: 27, dex: 14, speed: 30, attacks: [{name: Morningstar, bonus: 4, damage: 2d8+2, type: piercing}, {name: Javelin, bonus: 4, damage: 2d6+2, type: piercing, notes: "1d6+2 when thrown, range 30/120"}]}
+kobold: {name: Kobold, ac: 12, hp: 5, dex: 15, speed: 30, attacks: [{name: Dagger, bonus: 4, damage: 1d4+2, type: piercing}, {name: Sling, bonus: 4, damage: 1d4+2, type: bludgeoning, notes: "range 30/120"}]}
+orc: {name: Orc, ac: 13, hp: 15, dex: 12, speed: 30, attacks: [{name: Greataxe, bonus: 5, damage: 1d12+3, type: slashing}, {name: Javelin, bonus: 5, damage: 1d6+3, type: piercing, notes: "range 30/120"}]}
+skeleton: {name: Skeleton, ac: 13, hp: 13, dex: 14, speed: 30, attacks: [{name: Shortsword, bonus: 4, damage: 1d6+2, type: piercing}, {name: Shortbow, bonus: 4, damage: 1d6+2, type: piercing, notes: "range 80/320"}]}
+zombie: {name: Zombie, ac: 8, hp: 22, dex: 6, speed: 20, attacks: [{name: Slam, bonus: 3, damage: 1d6+1, type: bludgeoning, notes: "Undead Fortitude: at 0 HP, CON save DC 5 + damage to drop to 1 HP instead"}]}
+commoner: {name: Commoner, ac: 10, hp: 4, dex: 10, speed: 30, attacks: [{name: Club, bonus: 2, damage: 1d4, type: bludgeoning}]}
+cultist: {name: Cultist, ac: 12, hp: 9, dex: 12, speed: 30, attacks: [{name: Scimitar, bonus: 3, damage: 1d6+1, type: slashing}]}
+bandit: {name: Bandit, ac: 12, hp: 11, dex: 12, speed: 30, attacks: [{name: Scimitar, bonus: 3, damage: 1d6+1, type: slashing}, {name: Light crossbow, bonus: 3, damage: 1d8+1, type: piercing, notes: "range 80/320"}]}
+bandit captain: {name: Bandit Captain, ac: 15, hp: 65, dex: 16, speed: 30, attacks: [{name: Scimitar, bonus: 5, damage: 1d6+3, type: slashing, notes: "Multiattack: two scimitar and one dagger"}, {name: Dagger, bonus: 5, damage: 1d4+3, type: piercing}]}
+thug: {name: Thug, ac: 11, hp: 32, dex: 11, speed: 30, attacks: [{name: Mace, bonus: 4, damage: 1d6+2, type: bludgeoning, notes: "Multiattack: two mace attacks"}, {name: Heavy crossbow, bonus: 2, damage: 1d10, type: piercing, notes: "range 100/400"}]}
+guard: {name: Guard, ac: 16, hp: 11, dex: 12, speed: 30, attacks: [{name: Spear, bonus: 3, damage: 1d6+1, type: piercing, notes: "1d8+1 with two hands"}]}
+scout: {name: Scout, ac: 13, hp: 16, dex: 14, speed: 30, attacks: [{name: Shortsword, bonus: 4, damage: 1d6+2, type: piercing, notes: "Multiattack: two attacks"}, {name: Longbow, bonus: 4, damage: 1d8+2, type: piercing, notes: "range 150/600"}]}
+veteran: {name: Veteran, ac: 17, hp: 58, dex: 13, speed: 30, attacks: [{name: Longsword, bonus: 5, damage: 1d8+3, type: slashing, notes: "Multiattack: two longsword attacks"}, {name: Shortsword, bonus: 5, damage: 1d6+3, type: piercing}, {name: Heavy crossbow, bonus: 3, damage: 1d10+1, type: piercing}]}
+acolyte: {name: Acolyte, ac: 10, hp: 9, dex: 10, speed: 30, attacks: [{name: Club, bonus: 2, damage: 1d4, type: bludgeoning, notes: "casts sacred flame, bless, cure wounds"}]}

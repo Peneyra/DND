@@ -114,7 +114,21 @@ def live_sheet():
     temp = f" (+{hp['temp']} temp)" if hp.get("temp") else ""
     st.markdown(f"### HP {hp['current']}/{hp['max']}{temp} · AC {c['ac']} · Prof +{proficiency_bonus(c['level'])}")
     if hp["current"] == 0:
-        st.error("You're at 0 HP. On your turn, roll a death save.")
+        ds = c.get("death_saves") or {"success": 0, "fail": 0}
+        ticks = "✓" * ds["success"] + "○" * (3 - ds["success"]) + "   " + "✗" * ds["fail"] + "○" * (3 - ds["fail"])
+        if ds["fail"] >= 3:
+            st.error("You have died.")
+        elif ds["success"] >= 3:
+            st.warning(f"You're at 0 HP but stable. {ticks}")
+        else:
+            st.error(f"You're at 0 HP. On your turn, roll a death save.   {ticks}")
+            if st.button("Roll death save", type="primary", key="deathsave", use_container_width=True):
+                try:
+                    r, state = chars.death_save(char_id)
+                    flash("success", f"Death save: {r} · {state}")
+                except Exception as e:
+                    flash("error", str(e))
+                st.rerun()
     if c.get("conditions"):
         st.warning("Conditions: " + ", ".join(c["conditions"]))
 
@@ -124,6 +138,15 @@ def live_initiative():
     enc = Encounter(repo, cid)
     if not enc.active():
         return
+    if not enc.in_fight(char_id):
+        st.info("A fight has started. Roll initiative to join it.")
+        if st.button("Roll initiative", type="primary", key="join-fight", use_container_width=True):
+            try:
+                e = enc.add_pc(char_id)
+                flash("success", f"Initiative {e['init']}")
+            except Exception as err:
+                flash("error", str(err))
+            st.rerun()
     view = enc.public_view()
     st.subheader(f"⚔️ {view['name']} · round {view['round']}")
     me = chars.get(char_id)["name"]
@@ -175,8 +198,12 @@ for kind, text in st.session_state.pop("flash", []):
     getattr(st, kind)(text)
 
 live_sheet()
-live_story()
-live_initiative()
+if Encounter(repo, cid).active():  # in a fight, the turn order comes first
+    live_initiative()
+    live_story()
+else:
+    live_story()
+    live_initiative()
 
 # ---------- rolling ----------
 st.subheader("Roll")
