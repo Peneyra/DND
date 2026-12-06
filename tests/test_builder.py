@@ -23,9 +23,9 @@ def auto_picks(race, cls, bg, base=BASE72):
         if not fresh:
             return picks
         for ch in fresh:
-            opts = [o for o in ch.options if not (ch.kind == "skill" and o in taken)]
+            opts = [o for o in ch.options if not (ch.kind in ("skill", "cantrip", "spell", "language") and o in taken)]
             picks[ch.id] = opts[:ch.count]
-            if ch.kind == "skill":
+            if ch.kind in ("skill", "cantrip", "spell", "language"):
                 taken.update(picks[ch.id])
 
 

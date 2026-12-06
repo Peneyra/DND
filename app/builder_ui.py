@@ -216,8 +216,12 @@ def render(repo, cid: str, key: str = "build", fixed_player: str | None = None) 
     for ch in choices:
         ask(ch, k(f"{sig}-{ch.id}"))
         # "martial weapon and shield" and the like open a second pick right below
-        if ch.kind == "equipment" and picks[ch.id]:
-            for sub in rules.subchoices(ch, picks[ch.id][0]):
+        if ch.kind in ("equipment", "subclass") and picks[ch.id]:
+            if ch.kind == "subclass":
+                about_sub = rules.subclass_data(cls, picks[ch.id][0])
+                for fname, ftext in (about_sub.get("features") or {}).items():
+                    st.caption(f"**{fname}.** {ftext}")
+            for sub in rules.subchoices(ch, picks[ch.id][0], cls):
                 ask(sub, k(f"{sig}-{sub.id}-{slug(picks[ch.id][0])}"))
 
     spec = {"name": name, "player": player, "race": race, "class": cls, "background": bg,

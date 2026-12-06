@@ -245,6 +245,40 @@
     "build": {
       "type": "object",
       "description": "How the character was built (method, base scores)"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "uses": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "death_saves": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "integer"
+        },
+        "fail": {
+          "type": "integer"
+        }
+      }
     }
   },
   "$defs": {

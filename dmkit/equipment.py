@@ -197,7 +197,7 @@ class Catalog:
         return [{"item": k, "qty": v} for k, v in out.items()]
 
     # ---------- armor class ----------
-    def armor_class(self, items, scores: dict, cls: str | None = None) -> int:
+    def armor_class(self, items, scores: dict, cls: str | None = None, unarmored: int | None = None) -> int:
         """Best armor carried plus a shield; no armor uses 10 + DEX or Unarmored Defense."""
         names = {self.canon(e["item"] if isinstance(e, dict) else parse_item(e)[0]) for e in items}
         shield = 2 if "shield" in names else 0
@@ -212,6 +212,8 @@ class Catalog:
         if best is not None:
             return best + shield
         c = (cls or "").lower()
+        if unarmored:  # Draconic Resilience: 13 + DEX without armor
+            return unarmored + dex + shield
         if c == "barbarian":
             return 10 + dex + modifier(scores.get("con", 10)) + shield
         if c == "monk" and not shield:
