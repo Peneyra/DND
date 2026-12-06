@@ -125,6 +125,10 @@
           "class": {
             "type": "string",
             "description": "Class picked for a template creature"
+          },
+          "revealed": {
+            "type": "boolean",
+            "description": "Whether players see this combatant's name"
           }
         },
         "if": {

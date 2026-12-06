@@ -1,0 +1,178 @@
+"""Player view: a phone-sized page for one character.
+
+Served on the home network by `dm app --players`. Players see their own sheet, the
+public side of the initiative order, and the party's rolls. They can roll checks,
+saves and dice for their own character. They can't see scenarios, the DM's rolls,
+monster hit points or unrevealed NPC names, and they can't change anything else.
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+import streamlit as st
+
+ROOT = Path(os.environ.get("DM_ROOT") or Path(__file__).resolve().parent.parent)
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from dmkit.characters import ABILITIES, SKILLS, Characters, check_bonus, modifier, proficiency_bonus  # noqa: E402
+from dmkit.combat import Encounter  # noqa: E402
+from dmkit.data import Repo  # noqa: E402
+from dmkit.paths import Paths  # noqa: E402
+from dmkit.session import Session  # noqa: E402
+
+REFRESH_SECONDS = 3
+
+st.set_page_config(page_title="Player", page_icon="🛡️", layout="centered")
+repo = Repo(Paths(ROOT))
+
+
+def table_campaigns() -> list[str]:
+    return [c for c in repo.campaign_ids() if repo.campaign(c).get("mode") != "chat"]
+
+
+# ---------- who am I? (kept in the URL so a phone can bookmark it) ----------
+qp = st.query_params
+campaigns = table_campaigns()
+if not campaigns:
+    st.info("No campaigns yet. Ask your DM to create one.")
+    st.stop()
+cid = qp.get("campaign") if qp.get("campaign") in campaigns else None
+if cid is None:
+    cid = campaigns[0] if len(campaigns) == 1 else st.selectbox("Campaign", campaigns)
+chars = Characters(repo, cid)
+party = [c for c in (repo.campaign(cid).get("party") or []) if c in chars.ids()]
+if not party:
+    st.info("No characters in this campaign yet. Ask your DM to add yours.")
+    st.stop()
+char_id = qp.get("char") if qp.get("char") in party else None
+if char_id is None:
+    names = {chars.get(c)["name"]: c for c in party}
+    st.title("Who are you playing?")
+    pick = st.radio("Character", list(names), label_visibility="collapsed")
+    if st.button("This is me", type="primary"):
+        st.query_params.update({"campaign": cid, "char": names[pick]})
+        st.rerun()
+    st.stop()
+
+session = Session(repo, cid)
+
+
+def flash(kind, text):
+    st.session_state.setdefault("flash", []).append((kind, text))
+
+
+# ---------- live parts: refresh on their own so the phone stays current ----------
+@st.fragment(run_every=REFRESH_SECONDS)
+def live_sheet():
+    c = chars.get(char_id)
+    hp = c["hp"]
+    st.title(c["name"])
+    st.caption(f"{c['race']} {c['class']} {c['level']} · played by {c['player']}")
+    temp = f" (+{hp['temp']} temp)" if hp.get("temp") else ""
+    st.markdown(f"### HP {hp['current']}/{hp['max']}{temp} · AC {c['ac']} · Prof +{proficiency_bonus(c['level'])}")
+    if hp["current"] == 0:
+        st.error("You're at 0 HP. On your turn, roll a death save.")
+    if c.get("conditions"):
+        st.warning("Conditions: " + ", ".join(c["conditions"]))
+
+
+@st.fragment(run_every=REFRESH_SECONDS)
+def live_initiative():
+    enc = Encounter(repo, cid)
+    if not enc.active():
+        return
+    view = enc.public_view()
+    st.subheader(f"⚔️ {view['name']} · round {view['round']}")
+    me = chars.get(char_id)["name"]
+    for r in view["rows"]:
+        marker = "▶ " if r["current"] else ""
+        state = r["hp"] if r["hp"] else r["health"]
+        conds = f" · {', '.join(r['conditions'])}" if r["conditions"] else ""
+        line = f"{marker}**{r['init']}** {r['name']} · {state}{conds}"
+        if r["current"] and r["name"] == me:
+            st.success(f"Your turn! {line}")
+        else:
+            st.markdown(line)
+
+
+@st.fragment(run_every=REFRESH_SECONDS)
+def live_rolls():
+    if session.current() is None:
+        st.caption("No session running.")
+        return
+    party_names = {chars.get(c)["name"] for c in party}
+    rolls = [e for e in session.events() if e["type"] == "roll" and e.get("who") in party_names]
+    for e in reversed(rolls[-8:]):
+        why = f" · {e['reason']}" if e.get("reason") else ""
+        st.markdown(f"🎲 {e['who']}: {e['expr']} = **{e['total']}**{why}")
+    if not rolls:
+        st.caption("No party rolls yet this session.")
+
+
+for kind, text in st.session_state.pop("flash", []):
+    getattr(st, kind)(text)
+
+live_sheet()
+live_initiative()
+
+# ---------- rolling ----------
+st.subheader("Roll")
+open_session = session.current() is not None
+c = chars.get(char_id)
+options = ([f"{s.title()}" for s in SKILLS] + [f"{a.upper()} save" for a in ABILITIES]
+           + [a.upper() for a in ABILITIES])
+what = st.selectbox("Check or save", options)
+mode = st.radio("Mode", ["normal", "advantage", "disadvantage"], horizontal=True)
+st.caption(f"Bonus {check_bonus(c, what.lower())[0]:+d}")
+if st.button("Roll check", type="primary", disabled=not open_session, use_container_width=True):
+    try:
+        r, label = chars.check(char_id, what.lower(), {"advantage": "adv", "disadvantage": "dis"}.get(mode))
+        flash("success", f"{label}: {r}")
+    except Exception as e:
+        flash("error", str(e))
+    st.rerun()
+with st.form("dice", clear_on_submit=True):
+    expr = st.text_input("Other dice", placeholder="1d8+3")
+    why = st.text_input("For", placeholder="Shortsword damage")
+    if st.form_submit_button("Roll dice", disabled=not open_session, use_container_width=True) and expr:
+        try:
+            flash("success", str(session.roll(expr, who=c["name"], reason=why or None)))
+        except Exception as e:
+            flash("error", str(e))
+        st.rerun()
+if not open_session:
+    st.caption("Rolling opens when the DM starts the session.")
+
+st.subheader("Party rolls")
+live_rolls()
+
+# ---------- full sheet ----------
+with st.expander("Abilities and skills"):
+    st.markdown("   ".join(f"**{k.upper()}** {v} ({modifier(v):+d})" for k, v in c["abilities"].items()))
+    profs = {s.lower() for s in (c.get("proficiencies") or {}).get("skills") or []}
+    st.markdown("\n".join(f"- {'●' if s in profs else '○'} {s.title()} {check_bonus(c, s)[0]:+d}" for s in SKILLS))
+    saves = set((c.get("proficiencies") or {}).get("saves") or [])
+    st.markdown("**Saves** " + "   ".join(f"{'●' if a in saves else '○'} {a.upper()} {check_bonus(c, a + ' save')[0]:+d}"
+                                       for a in ABILITIES))
+if c.get("inventory") or c.get("money"):
+    with st.expander("Inventory"):
+        for item in c.get("inventory") or []:
+            st.markdown(f"- {item}")
+        if c.get("money"):
+            st.caption("   ".join(f"{v} {k}" for k, v in c["money"].items() if v))
+if c.get("spells"):
+    with st.expander("Spells"):
+        for sp in c["spells"]:
+            st.markdown(f"- {sp}")
+if c.get("notes") or c.get("backstory"):
+    with st.expander("Notes"):
+        if c.get("backstory"):
+            st.write(c["backstory"])
+        for n in c.get("notes") or []:
+            st.markdown(f"- {n}")
+
+if st.button("Switch character"):
+    st.query_params.clear()
+    st.rerun()

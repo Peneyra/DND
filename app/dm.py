@@ -92,6 +92,11 @@ with st.sidebar:
             if st.button("Start session", type="primary"):
                 act(lambda: session.start(seed or None), ok="Session {result} started")
 
+        if os.environ.get("DM_PLAYER_URL"):
+            st.header("Players")
+            st.code(os.environ["DM_PLAYER_URL"], language=None)
+            st.caption("Players open this on their phones, on the same Wi-Fi.")
+
         st.header("Dice")
         with st.form("dice", clear_on_submit=False):
             expr = st.text_input("Roll", value="d20", help="d20+5, 2d6+3, 4d6kh3, 'd20+2 adv'")
@@ -187,6 +192,7 @@ with tab_combat:
                 "Init": c["init"], "Name": c["name"], "Key": c["key"],
                 "HP": f"{hp['current']}/{hp['max']}" + (f" +{hp['temp']}" if hp.get("temp") else ""),
                 "AC": c["ac"], "Status": c.get("status", "up"),
+                "Players see": "name" if c.get("revealed", c["kind"] != "npc") else "hidden",
                 "Conditions": ", ".join(x["name"] + (f" ({x['rounds']})" if x.get("rounds") else "")
                                         for x in c["conditions"]),
             })
@@ -286,8 +292,13 @@ with tab_combat:
                 st.markdown("**Status**")
                 who_s = st.selectbox("Combatant", keys, key="status-who")
                 new_status = st.radio("Status", ["up", "down", "dead", "fled"], horizontal=True)
-                if st.form_submit_button("Set status", disabled=not keys):
+                r1, r2, r3 = st.columns(3)
+                if r1.form_submit_button("Set status", disabled=not keys):
                     act(enc.set_status, who_s, new_status, ok=f"{who_s}: {new_status}")
+                if r2.form_submit_button("Reveal name", disabled=not keys):
+                    act(enc.reveal, who_s, True, ok=f"Players now see {who_s}'s name")
+                if r3.form_submit_button("Hide name", disabled=not keys):
+                    act(enc.reveal, who_s, False, ok=f"{who_s}'s name hidden from players")
 
 # ---------- party ----------
 with tab_party:

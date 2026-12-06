@@ -137,6 +137,7 @@ class Encounter:
         entry["init"] = init if init is not None else self._roll_init(entry["name"], entry["init_bonus"])
         entry.setdefault("conditions", [])
         entry.setdefault("status", "up")
+        entry.setdefault("revealed", entry["kind"] != "npc")  # canon NPC names stay hidden until introduced
         current = st["combatants"][st["turn"]]["key"] if st["round"] > 0 and st["combatants"] else None
         st["combatants"].append(entry)
         st["combatants"].sort(key=lambda c: (-c["init"], -c["init_bonus"]))
@@ -280,6 +281,37 @@ class Encounter:
         c["status"] = status
         self._save(st)
         self.session.log({"type": "combatant_status", "key": key, "status": status})
+
+    def reveal(self, key: str, value: bool = True) -> None:
+        st = self.state()
+        self._find(st, key)["revealed"] = value
+        self._save(st)
+        self.session.log({"type": "reveal", "key": key, "revealed": value})
+
+    def public_view(self) -> dict:
+        """What players may see: no monster hit points, no unrevealed names."""
+        st = self.state()
+        rows = []
+        for i, c in enumerate(st["combatants"]):
+            row = {"current": st["round"] > 0 and i == st["turn"], "init": c["init"], "kind": c["kind"],
+                   "conditions": [x["name"] for x in c["conditions"]], "status": c.get("status", "up")}
+            if c["kind"] == "pc":
+                hp = self.hp_of(c)
+                row.update(name=c["name"], hp=f"{hp['current']}/{hp['max']}", health=None)
+            else:
+                if c.get("revealed", c["kind"] != "npc"):
+                    row["name"] = c["name"]
+                else:
+                    npc = self.repo.npc(c["ref"]) if c["kind"] == "npc" else {}
+                    row["name"] = f"Unknown {npc.get('race', 'figure')}".strip()
+                hp = c["hp"]
+                if row["status"] in ("dead", "fled", "down"):
+                    row["health"] = row["status"]
+                else:
+                    row["health"] = "bloodied" if hp["current"] <= hp["max"] / 2 else "healthy"
+                row["hp"] = None
+            rows.append(row)
+        return {"name": st["name"], "round": st["round"], "rows": rows}
 
     def condition(self, key: str, name: str, rounds: int | None = None, clear: bool = False) -> list[dict]:
         st = self.state()
