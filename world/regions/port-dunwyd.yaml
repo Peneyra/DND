@@ -3,7 +3,7 @@ id: port-dunwyd
 name: Port Dunwyd
 type: city
 Geography and Natural Defenses:
-  Description: Port Dunwyd is divided by elevation and bordered by water on multiple sides. The Dynfren
+  Description: Port Dunwyd is divided by elevation and bordered by water on multiple sides. The Dyfren
     River flows southward before merging with the ocean, forming a crucial trade artery. The western cliffs
     provide a natural barrier, while the southern coastline hosts the city's main harbor and industrial
     sectors.
@@ -149,14 +149,14 @@ Districts:
       - Riverine Offices:
           Overview:
             Description: The Riverine Offices serve as a regional command center for the Riverines, the
-              elite naval and security force responsible for maintaining order along the Dynfren River
+              elite naval and security force responsible for maintaining order along the Dyfren River
               trade routes and the Port Dunwyd harbor. While not the central command for all Riverines,
               these offices coordinate patrols, gather intelligence, and oversee operations in this specific
               area.
             Purpose: To ensure safe commerce along the river, investigate raider activities, and uphold
               the security interests of Port Dunwyd.
           Locations:
-            Dynfren Outpost:
+            Dyfren Outpost:
               Description: A smaller but well-equipped outpost upriver, tasked with monitoring merchant
                 traffic and responding to distress calls.
               Key Features:
@@ -179,7 +179,7 @@ Districts:
             Riverine Patrol Units: Consist of well-trained soldiers, boat captains, and scouts tasked
               with protecting merchant convoys and intercepting threats.
           Operations:
-            Merchant Protection: Ensuring safe passage for trade vessels along the Dynfren River.
+            Merchant Protection: Ensuring safe passage for trade vessels along the Dyfren River.
             Counter-Raider Efforts: Tracking and eliminating Barren Jackal raiding parties.
             Border Security: Patrolling the river’s edge to prevent smuggling and illegal crossings.
             Espionage and Intelligence: Maintaining informant networks within merchant guilds and potential
