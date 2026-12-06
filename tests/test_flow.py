@@ -63,7 +63,7 @@ def test_flags_gate_tasks(repo_copy):
     dm("session", "start", "g")
     dm("scenario", "start", "g", "0")
     status = lambda sid: {v.task: v.status for v in task_views(Repo(), "g", sid)}
-    assert status(0) == {1: "ready", 2: "blocked", 3: "blocked"}
+    assert status(0) == {1: "ready", 2: "blocked", 3: "blocked", 4: "blocked"}
     dm("task", "complete", "g", "0", "1")
     assert status(0)[3] == "ready"
     dm("task", "complete", "g", "0", "3")
@@ -71,6 +71,22 @@ def test_flags_gate_tasks(repo_copy):
     assert camp["scenarios"]["2"]["status"] == "active"
     assert "1" not in camp["scenarios"]  # the warehouse rumor wasn't followed
     assert status(2)[0] == "ready" and status(2)[1] == "blocked"
+
+
+def test_shack_lead_reaches_warehouse(repo_copy):
+    """Asking Elias where he found you leads to the warehouse without the dockworker rumor."""
+    from dmkit.scenario import task_views
+    dm("campaign", "new", "g")
+    dm("session", "start", "g")
+    dm("scenario", "start", "g", "0")
+    status = lambda sid: {v.task: v.status for v in task_views(Repo(), "g", sid)}
+    dm("task", "complete", "g", "0", "1")
+    assert status(0)[4] == "ready"
+    dm("task", "complete", "g", "0", "4")
+    assert Repo().campaign("g")["scenarios"]["1"]["status"] == "active"
+    assert status(1)[0] == "blocked" and status(1)[3] == "ready"
+    dm("task", "complete", "g", "1", "3")
+    assert status(1)[1] == "ready"
 
 
 def test_dm_flag_unblocks_callaghan(repo_copy):

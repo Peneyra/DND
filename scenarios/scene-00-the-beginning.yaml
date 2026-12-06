@@ -2,6 +2,20 @@
 id: 0
 title: The Beginning
 starting_location: Ye Ol' Fiddle Tavern
+background:
+- 'DM only. The adventurers came into the Grand Harbor on the most recent ship, from a port left unnamed
+  on purpose. The voyage ran a week long, and the supply officer (honest, just incompetent) had not packed
+  for it, so the passengers landed starving.'
+- They went to the closest food, The Tidewater Kettle, a shack where the Grand Harbor meets the river mouth.
+  Before their food arrived, they drank wine dosed with Harbor Fog (see world/setting/substances.yaml).
+  They passed out and lost their memory of the last few hours. The owner, Hobb Mattick, is paid to look
+  away.
+- The men who drug newcomers at the Kettle are Astrid Haavik's crew, gathering laborers for her warehouse
+  at the barge docks (scenario 1). Two or three of them were piling the adventurers into a wagon behind
+  the Kettle when Elias and a few traveling musicians came by, on their way from an afternoon job at a
+  Noble Quarter party to the Fiddle for the evening set. The musicians shouted and ran at the wagon, and
+  the crew fled rather than be seen. Elias did not recognize them.
+- Elias and the musicians carried the adventurers to the Fiddle. The musicians have since moved on.
 npcs:
 - corbin-duskwood
 - elias-marrow
@@ -10,13 +24,15 @@ tasks:
   initialConditions: null
   requires: []
   events:
-  - The adventurer wakes up in a private booth in Ye Ol' Fiddle with no recollection of how they got there.
-    They were found unconscious by Elias in the sailors quarters. Elias took pity on the adventurers,
-    loaded them into a hand cart, and brought them back to Ye Ol' Fiddle.
-  - Elias briefly makes sure the adventurer is feeling better, then ends the conversation to go play music
-    as he is paid to do.
-  - The adventurer is very hungry and finds it hard to focus on anything until he eats. They are unable
-    to pay attention to their surroundings or any conversations around them.
+  - The adventurer wakes up in a private booth in Ye Ol' Fiddle with a pounding head and no memory of the
+    last several hours. The last thing they remember is their ship docking in the Grand Harbor after a
+    voyage that ran a week long on short rations. Any other adventurers in the party wake in the same booth.
+    They came in on the same ship, but they don't know each other.
+  - Elias, the tavern's fiddler, briefly makes sure the adventurer is feeling better and mentions that he
+    and some musician friends brought them in. Before they can ask more, he ends the conversation to go
+    play music as he is paid to do.
+  - The adventurer is ravenous after the voyage and finds it hard to focus on anything until he eats. They
+    are unable to pay attention to their surroundings or any conversations around them.
   - The adventurer's best source of food is asking Corbin for a meal and then eating the meal.
   completionInstructions:
     requiredConditions: The adventurer has eaten something.
@@ -49,3 +65,24 @@ tasks:
   - heard_raid_rumor
   starts:
   - 2
+- taskId: 4
+  initialConditions: The adventurer asks Elias where he found them.
+  requires:
+  - recovered_at_fiddle
+  events:
+  - Elias won't talk during his set. He waves the adventurer off with a smile and keeps playing. When the
+    set ends, he comes over to the booth.
+  - He tells them he was walking to the Fiddle that afternoon with a few traveling musicians, back from
+    playing a noble's party. Behind The Tidewater Kettle, a food shack where the Grand Harbor meets the
+    river mouth, they came on two or three men piling unconscious people into a wagon. The musicians shouted
+    and ran at them, and the men dropped everyone and fled. Elias didn't know them.
+  - The musicians helped him carry the adventurers to the Fiddle. They've since moved on.
+  - If asked about the Kettle, Elias says its owner, Hobb Mattick, was standing in the doorway the whole
+    time and didn't lift a finger.
+  completionInstructions:
+    requiredConditions: The adventurer decides to look into The Tidewater Kettle.
+    results: The Tidewater Kettle becomes a location the adventurer can visit.
+  sets:
+  - heard_shack_lead
+  starts:
+  - 1

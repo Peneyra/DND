@@ -14,11 +14,16 @@ background: Councilor Astrid Haavik, the Nordfjell traders' representative on th
   with activity while remaining closed to outsiders. Should the operation be discovered, the Trade Consortium
   risks severe penalties, including confiscation of goods, financial sanctions, and loss of influence.
   The dismissed dockworkers and locals remain wary of the activity, with their frustration growing as
-  the warehouse operates in secrecy.
+  the warehouse operates in secrecy. The controlled labor force is made up of abducted newcomers. Members
+  of Astrid's crew wait at The Tidewater Kettle, a food shack at the edge of the Grand Harbor, for hungry
+  passengers off arriving ships. They dose the wine with Harbor Fog, load the unconscious passengers into
+  a wagon behind the shack, and drive them to the warehouse. The owner, Hobb Mattick, is paid to look away.
+  The adventurers were nearly taken this way before scenario 0.
 npcs:
 - captain-darius-locke
 - einar-voss
 - astrid-haavik
+- hobb-mattick
 npc_templates:
   security:
     guards: 16
@@ -62,8 +67,8 @@ npc_templates:
         hair or eye color to differentiate guards.
   laborers:
     count: 8
-    description: The laborers are a group of subdued individuals, possibly coerced into working at the
-      warehouse. They are dressed in simple, rugged clothes and carry an air of exhaustion and resignation.
+    description: The laborers are a group of subdued individuals, newcomers abducted from the harbor
+      and coerced into working at the warehouse. They are dressed in simple, rugged clothes and carry an air of exhaustion and resignation.
       They avoid eye contact and speak only when necessary.
     genericNPC:
       name: Warehouse Laborer
@@ -151,3 +156,24 @@ tasks:
       that could turn the tide of their mission.
   sets:
   - smuggling_evidence_found
+- taskId: 3
+  initialConditions: The adventurers go to The Tidewater Kettle to find out who tried to take them.
+  requires:
+  - heard_shack_lead
+  events:
+  - The Tidewater Kettle is a cramped food shack at the edge of the Grand Harbor, selling cheap wine and
+    fish stew to sailors and newly landed passengers. The owner, Hobb Mattick, wipes the counter and swears
+    he's never seen the adventurers before.
+  - 'DM only: Hobb is paid by the warehouse crew and knows only that their wagon goes to a warehouse at
+    the barge docks. He tells what he knows if pressured (DC 13 Intimidation), bribed (5 gp or more), or
+    caught in his lie (DC 13 Insight, then confronted). He won''t fight, and he won''t name anyone to the
+    guard.'
+  - 'DM only: Instead of leaning on Hobb, the adventurers can watch the shack. Within a day or two another
+    ship docks and hungry passengers drift into the Kettle. That evening the crew''s wagon pulls up behind
+    the shack. Following it leads to the warehouse.'
+  completionInstructions:
+    requiredConditions: The adventurers learn where the wagon goes, from Hobb or by following it.
+    results: The adventurers gain the location of the warehouse and know it is tied to the attempt to take
+      them. The warehouse becomes an available location for the adventurers to access.
+  sets:
+  - warehouse_located
