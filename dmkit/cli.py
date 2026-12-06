@@ -30,11 +30,11 @@ Examples
   dm damage thursday kaelthorn 9
   dm condition thursday brandon poisoned --rounds 3
   dm encounter end thursday
+  dm app                      # the DM view in your browser
 """
 from __future__ import annotations
 
 import argparse
-import shutil
 import sys
 
 from . import lore, scenario, validate
@@ -53,18 +53,7 @@ def cmd_validate(args) -> int:
 
 
 def cmd_campaign_new(args) -> int:
-    repo = _repo(args)
-    src, dst = repo.paths.campaigns / "_template", repo.paths.campaign(args.id)
-    if dst.exists():
-        print(f"campaign '{args.id}' already exists")
-        return 1
-    shutil.copytree(src, dst)
-    camp = repo.campaign(args.id)
-    camp["id"] = args.id
-    camp["mode"] = args.mode
-    if args.dm:
-        camp["dm"] = args.dm
-    repo.save_campaign(camp)
+    _repo(args).new_campaign(args.id, args.mode, args.dm)
     print(f"created campaigns/{args.id}/")
     return 0
 
@@ -285,6 +274,22 @@ def cmd_status(args) -> int:
     return 0
 
 
+def cmd_app(args) -> int:
+    import subprocess
+    from .paths import find_root
+    try:
+        import streamlit  # noqa: F401
+    except ImportError:
+        print('error: the app needs Streamlit. Install it with: pip install -e ".[app]"', file=sys.stderr)
+        return 1
+    script = find_root() / "app" / "dm.py"
+    cmd = [sys.executable, "-m", "streamlit", "run", str(script), "--server.port", str(args.port),
+           "--server.address", "localhost", "--browser.gatherUsageStats", "false",
+           "--client.toolbarMode", "minimal"]
+    print(f"DM view: http://localhost:{args.port}  (Ctrl+C to stop)")
+    return subprocess.call(cmd)
+
+
 def build() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dm", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -418,6 +423,10 @@ def build() -> argparse.ArgumentParser:
     stt.add_argument("target")
     stt.add_argument("status", choices=["up", "down", "dead", "fled"])
     stt.set_defaults(fn=cmd_status)
+
+    ap = sub.add_parser("app", help="open the DM view in your browser")
+    ap.add_argument("--port", type=int, default=8501)
+    ap.set_defaults(fn=cmd_app)
 
     lo = sub.add_parser("lore", help="apply an approved lore delta to canon")
     lo.add_argument("action", choices=["apply"])

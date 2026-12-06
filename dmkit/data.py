@@ -81,5 +81,21 @@ class Repo:
                       if p.is_dir() and not p.name.startswith("_") and (p / "campaign.yaml").exists())
 
 
+    def new_campaign(self, cid: str, mode: str = "table", dm: str | None = None) -> dict:
+        import re
+        import shutil
+        if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", cid or ""):
+            raise ValueError("campaign id must be lowercase letters, digits and dashes, e.g. thursday-group")
+        dst = self.paths.campaign(cid)
+        if dst.exists():
+            raise RuntimeError(f"campaign '{cid}' already exists")
+        shutil.copytree(self.paths.campaigns / "_template", dst)
+        camp = self.campaign(cid)
+        camp["id"], camp["mode"] = cid, mode
+        if dm:
+            camp["dm"] = dm
+        self.save_campaign(camp)
+        return camp
+
     def save_campaign(self, camp: dict) -> None:
         save_yaml(camp, self.paths.campaign(camp["id"]) / "campaign.yaml")
