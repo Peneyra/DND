@@ -499,6 +499,10 @@ with tab_combat:
 # ---------- party ----------
 with tab_party:
     chars = Characters(repo, cid)
+    if chars.ids():
+        from dmkit import levelling as _lv
+        if st.button("Long rest for the whole party", key="party-long-rest"):
+            act(lambda: [_lv.long_rest(chars, x) for x in chars.ids()] and "done", ok="The party takes a long rest")
     for char_id in chars.ids():
         c = chars.get(char_id)
         hp = c["hp"]
@@ -527,6 +531,11 @@ with tab_party:
             if c.get("spells"):
                 import spells_ui
                 spells_ui.render(repo, cid, char_id, f"dsp-{char_id}", open_session, compact=True)
+            if st.toggle("Features, rests and level up", key=f"lvlt-{char_id}"):
+                import levels_ui
+                levels_ui.features(repo, cid, char_id, f"dfeat-{char_id}")
+                levels_ui.rests(repo, cid, char_id, f"drest-{char_id}")
+                levels_ui.level_up(repo, cid, char_id, f"dlvl-{char_id}")
             if st.toggle("Inventory and money", key=f"invt-{char_id}"):
                 inventory_ui.inventory(repo, cid, char_id, f"dinv-{char_id}")
                 if st.button("Recalculate AC from armor carried", key=f"ac-{char_id}"):

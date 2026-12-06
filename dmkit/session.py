@@ -193,6 +193,12 @@ def describe(e: dict) -> str:
         return f"{who} {'used' if e['delta'] > 0 else 'got back'} a level {e['level']} slot"
     if t == "death_save":
         return f"{who} death save: rolled {e['roll']} ({e['success']} saved, {e['fail']} failed)"
+    if t == "feature":
+        return f"{who} {'used' if e['delta'] > 0 else 'got back'} {e['feature']}"
+    if t == "rest":
+        return f"{who} took a {e['kind']} rest" + (f", healing {e['healed']}" if e.get("healed") else "")
+    if t == "level_up":
+        return f"⬆️ {who} reached level {e['level']} (+{e['hp']} HP)"
     if t == "ac":
         return f"{who}'s AC is now {e['ac']}"
     detail = ", ".join(f"{k} {v}" for k, v in e.items() if k not in ("t", "type"))
