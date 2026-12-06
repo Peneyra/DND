@@ -47,9 +47,11 @@ SMALL_WORDS = {"and", "or", "of", "for", "the", "a", "an", "to", "in", "on", "wi
 def nice(text: str) -> str:
     """Title case that leaves apostrophes, quantities and small words alone: "explorer's pack" -> "Explorer's Pack"."""
     words = str(text).split(" ")
-    out = []
+    out, depth = [], 0
     for i, w in enumerate(words):
-        if re.fullmatch(r"x\d+", w) or (i and w in SMALL_WORDS):
+        inside = depth > 0 or w.startswith("(")  # "rations (1 day)": leave what's in brackets alone
+        depth += w.count("(") - w.count(")")
+        if inside or re.fullmatch(r"x\d+", w) or (i and w in SMALL_WORDS):
             out.append(w)
         else:
             out.append(w[:1].upper() + w[1:])
@@ -150,6 +152,20 @@ class Catalog:
             about = "pack"
         return f"{shown} ({about})" if about else shown
 
+    def weight(self, name: str) -> float | None:
+        n = self.canon(name)
+        for table in (self.weapons, self.armor):
+            if n in table and table[n].get("weight") is not None:
+                return float(table[n]["weight"])
+        return None
+
+    def section(self, name: str) -> str:
+        """Where an item goes on the sheet: worn and wielded gear, the pack, or keepsakes."""
+        k = self.kind(name)
+        if k in ("weapon", "armor"):
+            return "gear"
+        return "pack" if k else "keepsakes"
+
     def weapon_list(self, category: str | None = None, wtype: str | None = None) -> list[str]:
         return [n for n, w in self.weapons.items()
                 if (category is None or w["category"] == category) and (wtype is None or w["type"] == wtype)]
@@ -198,7 +214,12 @@ class Catalog:
 
     # ---------- armor class ----------
     def armor_class(self, items, scores: dict, cls: str | None = None, unarmored: int | None = None) -> int:
-        """Best armor carried plus a shield; no armor uses 10 + DEX or Unarmored Defense."""
+        """Best armor worn plus a shield; no armor uses 10 + DEX or Unarmored Defense.
+
+        When the inventory marks what's equipped, only equipped armor and shields count."""
+        items = list(items)
+        if any(isinstance(e, dict) and "equipped" in e for e in items):
+            items = [e for e in items if not isinstance(e, dict) or e.get("equipped", True)]
         names = {self.canon(e["item"] if isinstance(e, dict) else parse_item(e)[0]) for e in items}
         shield = 2 if "shield" in names else 0
         dex = modifier(scores.get("dex", 10))
@@ -250,11 +271,14 @@ class Catalog:
         pb = proficiency_bonus(char.get("level", 1))
         styles = " ".join(str(n).lower() for n in char.get("notes") or [] if str(n).lower().startswith("fighting style"))
         out = []
-        for e in entries(char):
+        inv = entries(char)
+        flagged = any("equipped" in e for e in inv)
+        shield = any(self.canon(e["item"]) == "shield" and (e.get("equipped", True) if flagged else True) for e in inv)
+        for e in inv:
             n = self.canon(e["item"])
             w = self.weapons.get(n)
-            if not w:
-                continue
+            if not w or (flagged and e.get("equipped") is False):
+                continue  # stowed weapons aren't to hand
             props = w.get("properties") or []
             s, d = modifier(ab["str"]), modifier(ab["dex"])
             mod = max(s, d) if "finesse" in props else d if w["type"] == "ranged" else s
@@ -264,7 +288,7 @@ class Catalog:
                 bonus += 2
             dmg = w["damage"]
             dmg_expr = (f"{dmg}{mod:+d}" if mod else dmg) if "d" in dmg else str(max(0, int(dmg) + mod)) if dmg != "0" else "0"
-            two = f"{w['versatile']}{mod:+d}" if w.get("versatile") else None
+            two = f"{w['versatile']}{mod:+d}" if w.get("versatile") and not shield else None  # a shield takes a hand
             if two and not mod:
                 two = w["versatile"]
             notes = [p for p in props if p not in ("versatile",)]
@@ -291,7 +315,8 @@ def entries(char: dict) -> list[dict]:
     out = []
     for e in char.get("inventory") or []:
         if isinstance(e, dict) and "item" in e:
-            out.append({"item": e["item"], "qty": int(e.get("qty", 1)), **({"note": e["note"]} if e.get("note") else {})})
+            out.append({"item": e["item"], "qty": int(e.get("qty", 1)), **({"note": e["note"]} if e.get("note") else {}),
+                        **({"equipped": bool(e["equipped"])} if "equipped" in e else {})})
         else:
             name, qty = parse_item(e)
             out.append({"item": name, "qty": qty})

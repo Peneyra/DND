@@ -62,14 +62,16 @@ def test_sheet_and_rolling(table):
     at = open_as("brandon")
     text = everything(at)
     assert "Brandon" in text and "HP 9/9 · AC 14 · Prof +2" in text
-    assert next(b for b in at.button if b.label == "Roll check").disabled   # no session yet
+    assert next(b for b in at.button if b.key == "chk-stealth").disabled     # no session yet
     dm("session", "start", "t", "--seed", "p")
     at.run()
-    next(b for b in at.button if b.label == "Roll check").click()
+    stealth = next(b for b in at.button if b.key == "chk-stealth")
+    assert stealth.label.endswith("+3")                                       # one tap, bonus on the button
+    stealth.click()
     at.run()
     assert not at.exception, at.exception
     roll = [e for e in Session(Repo(), "t").events() if e["type"] == "roll"][-1]
-    assert roll["who"] == "Brandon" and roll["reason"] == "Acrobatics"
+    assert roll["who"] == "Brandon" and roll["reason"] == "Stealth"
 
 
 def test_hidden_information(table):

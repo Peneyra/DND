@@ -373,3 +373,34 @@ class Characters:
         c = self.get(char_id)
         c.pop("concentrating", None)
         self.save(c)
+
+    # ---------- equipped gear and hit points from the console (UX review) ----------
+    def equip(self, char_id: str, item: str, on: bool = True) -> int:
+        """Put on or take off armor, a shield or a weapon. Wearing armor takes off other armor. Returns AC."""
+        from .equipment import entries
+        cat = self._catalog()
+        name = cat.canon(item)
+        c = self.get(char_id)
+        inv = entries(c)
+        if not any(e["item"] == name for e in inv):
+            raise ValueError(f"{c['name']} has no {name}")
+        is_body_armor = cat.kind(name) == "armor" and name != "shield"
+        for e in inv:
+            if e["item"] == name:
+                e["equipped"] = on
+            elif on and is_body_armor and cat.kind(e["item"]) == "armor" and e["item"] != "shield":
+                e["equipped"] = False
+            elif "equipped" not in e and cat.kind(e["item"]) in ("weapon", "armor"):
+                e["equipped"] = True  # older sheets: everything counted as worn before
+        c["inventory"] = inv
+        self.save(c)
+        self._log({"type": "equip", "character": char_id, "item": name, "on": on})
+        return self.recalc_ac(char_id)
+
+    def set_temp_hp(self, char_id: str, amount: int) -> dict:
+        """Temporary hit points don't stack: keep the higher."""
+        c = self.get(char_id)
+        c["hp"]["temp"] = max(int(c["hp"].get("temp", 0)), int(amount))
+        self.save(c)
+        self._log({"type": "temp_hp", "character": char_id, "temp": c["hp"]["temp"]})
+        return c["hp"]
