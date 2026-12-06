@@ -15,6 +15,7 @@ import streamlit as st
 
 ROOT = Path(os.environ.get("DM_ROOT") or Path(__file__).resolve().parent.parent)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from dmkit.characters import ABILITIES, SKILLS, Characters, check_bonus, modifier, proficiency_bonus  # noqa: E402
 from dmkit.combat import Encounter  # noqa: E402
@@ -43,17 +44,22 @@ if cid is None:
     cid = campaigns[0] if len(campaigns) == 1 else st.selectbox("Campaign", campaigns)
 chars = Characters(repo, cid)
 party = [c for c in (repo.campaign(cid).get("party") or []) if c in chars.ids()]
-if not party:
-    st.info("No characters in this campaign yet. Ask your DM to add yours.")
-    st.stop()
 char_id = qp.get("char") if qp.get("char") in party else None
 if char_id is None:
-    names = {chars.get(c)["name"]: c for c in party}
+    for kind, text in st.session_state.pop("flash", []):
+        getattr(st, kind)(text)
     st.title("Who are you playing?")
-    pick = st.radio("Character", list(names), label_visibility="collapsed")
-    if st.button("This is me", type="primary"):
-        st.query_params.update({"campaign": cid, "char": names[pick]})
-        st.rerun()
+    if party:
+        names = {chars.get(c)["name"]: c for c in party}
+        pick = st.radio("Character", list(names), label_visibility="collapsed")
+        if st.button("This is me", type="primary"):
+            st.query_params.update({"campaign": cid, "char": names[pick]})
+            st.rerun()
+    else:
+        st.info("No characters in this campaign yet. Make one below, or ask your DM.")
+    with st.expander("Make a new character", expanded=not party):
+        import builder_ui
+        builder_ui.render(repo, cid, key="pbuild")
     st.stop()
 
 session = Session(repo, cid)

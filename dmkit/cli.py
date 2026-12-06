@@ -18,6 +18,8 @@ Examples
   dm character new thursday brandon --name Brandon --player Sam --class rogue --race human \
       --abilities 10,16,12,13,11,14 --hp 9 --ac 14
   dm character show thursday brandon
+  dm build options --race half-elf --class rogue --background criminal
+  dm build character thursday mira.yaml
   dm check thursday brandon stealth --adv
   dm hp thursday brandon -4
   dm encounter start thursday --name "Warehouse ambush"
@@ -37,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from . import lore, scenario, validate
 from .combat import CombatError, Encounter
@@ -171,6 +174,35 @@ def cmd_character(args) -> int:
     if c.get("conditions"):
         print("Conditions: " + ", ".join(c["conditions"]))
     return 0
+
+
+def cmd_build(args) -> int:
+    from .builder import BuildError, Rules
+    from .data import load_yaml
+    repo = _repo(args)
+    rules = Rules(repo.paths.root)
+    if args.action == "options":
+        if not (args.race and args.cls and args.background):
+            print("races:       " + ", ".join(rules.races))
+            print("classes:     " + ", ".join(rules.classes))
+            print("backgrounds: " + ", ".join(rules.backgrounds))
+            print("Add --race, --class and --background to see the choices for that combination.")
+            return 0
+        for ch in rules.choices(args.race, args.cls, args.background):
+            print(f"{ch.id}: pick {ch.count} ({ch.label})")
+            print("    " + " | ".join(map(str, ch.options)))
+        return 0
+    spec = load_yaml(Path(args.spec))
+    spec.setdefault("method", (repo.campaign(args.campaign).get("rules") or {}).get("ability_method", "house-72"))
+    try:
+        sheet = rules.build(spec)
+    except BuildError as e:
+        for prob in e.problems:
+            print(f"  - {prob}", file=sys.stderr)
+        return 1
+    Characters(repo, args.campaign).add(sheet)
+    print(f"built {sheet['name']}: {sheet['race']} {sheet['class']}, HP {sheet['hp']['max']}, AC {sheet['ac']}")
+    return validate.main()
 
 
 def cmd_check(args) -> int:
@@ -383,6 +415,15 @@ def build() -> argparse.ArgumentParser:
     ch.add_argument("--ac", type=int)
     ch.add_argument("--level", type=int, default=1)
     ch.set_defaults(fn=cmd_character)
+
+    bd = sub.add_parser("build", help="build a character from the Player's Handbook data")
+    bd.add_argument("action", choices=["options", "character"])
+    bd.add_argument("campaign", nargs="?")
+    bd.add_argument("spec", nargs="?", help="YAML file: name, player, race, class, background, base, picks")
+    bd.add_argument("--race")
+    bd.add_argument("--class", dest="cls")
+    bd.add_argument("--background")
+    bd.set_defaults(fn=cmd_build)
 
     ck = sub.add_parser("check", help="roll a check or save from a character's sheet")
     ck.add_argument("campaign")

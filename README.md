@@ -16,8 +16,9 @@ dmkit/          The DM tool: dice, sessions, scenario state, lore deltas, valida
 tests/          pytest suite
 tools/          migrate_legacy.py (one-off)
 docs/           canon-model.md, dm-guide.md
-webapp/         Streamlit prototype for Mode 2 (character creation, DM editor, initiative)
-legacy/         Original ChatGPT-era files, kept for reference
+app/            Streamlit DM view, player view, and character builder
+rules/phb/      Player's Handbook races, classes and backgrounds used by the builder
+legacy/         Original ChatGPT-era files and the old Streamlit app, kept for reference
 ```
 
 ## The DM view (browser)
@@ -31,7 +32,7 @@ Pick a campaign in the sidebar, start a session, and run the game from five tabs
 
 - **Scenarios:** start scenarios, read each task, complete ready tasks, set DM flags and other flags
 - **Combat:** start an encounter, add party members, canon NPCs, scenario templates or custom creatures, step through turns, roll attacks, apply damage and conditions
-- **Party:** each character's hit points, armor class and scores, with one-click checks and saves
+- **Party:** each character's hit points, armor class and scores, with one-click checks and saves; build new characters from the Player's Handbook, and set the campaign's ability score method
 - **NPCs:** this campaign's status for each canon NPC
 - **Log:** the session's rolls and events, plus rulings and notes
 
@@ -103,3 +104,17 @@ NPCs and scenario templates don't store hit points or armor class, so `dm encoun
 ## Scenario flags
 
 Each task lists the flags it `requires` and the flags it `sets` when complete. A task can also `starts` other scenarios, the way the two tavern rumors in scene 0 lead into scenes 1 and 2. Flags that depend on a DM judgment, like whether the party tied Callaghan to the Jackals, are listed under the scenario's `dm_flags` with a note on when to set them, and you set them with `dm flag`. `dm validate` fails if a task requires a flag that nothing sets.
+
+## Building characters
+
+The builder makes level 1 characters from `rules/phb/` (races, classes, backgrounds). It's in the DM view's Party tab, and on the player view's "Who are you playing?" screen, so players can make their own.
+
+It handles racial ability bonuses (including the half-elf's two +1s), skill picks, the replacement pick when you get the same skill twice, languages, tools, starting equipment and money, fighting styles, background specialties, draconic ancestry, cantrips, and level 1 spells (the count follows the class formula, such as 1 + WIS for clerics). Hit points come from the class, armor class from the starting armor and shield, and speed from the race. It won't create a character until every choice is valid, and it lists what's still missing.
+
+Each campaign picks an ability score method (DM view, Party tab):
+- `house-72` (default): each score 8 to 18, adding up to exactly 72. This is the original app's house rule.
+- `point-buy`: the standard 27 points
+- `standard-array`: 15, 14, 13, 12, 10, 8
+- `rolled`: enter scores rolled at the table
+
+From the command line: `dm build options --race half-elf --class rogue --background criminal` lists the choices, and `dm build character <campaign> <file.yaml>` builds from a file.

@@ -67,7 +67,7 @@ charlatan:
   proficiencies:
     skills:
     - - Deception
-    - - Slight of Hand
+    - - Sleight of Hand
     tools:
     - disguise kit
     - forgery kit
@@ -544,7 +544,7 @@ urchin:
   name: urchin
   proficiencies:
     skills:
-    - - Sleight Of Hand
+    - - Sleight of Hand
     - - Stealth
     tools:
     - disguise kit
