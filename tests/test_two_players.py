@@ -54,7 +54,7 @@ def test_a_character_in_play_is_not_offered(camp):
     add("Thym", "Aevix")
     add("Vex", "Anthony")
     aevix = screen(campaign="t", char="thym", seat="aevix")   # Aevix is playing Thym
-    assert aevix.title[0].value == "Thym"
+    assert any("**Thym**" in m.value for m in aevix.markdown)
     assert "thym" in taken_by_others(Repo(), "t", "anthony")
     anthony = screen(seat="anthony")
     opts = anthony.radio[0].options
@@ -74,7 +74,7 @@ def test_refresh_keeps_your_own_character(camp):
     add("Thym", "Aevix")
     touch(Repo(), "t", "thym", "Thym", "aevix")
     again = screen(campaign="t", char="thym", seat="aevix")    # same seat after a refresh
-    assert again.title[0].value == "Thym"
+    assert any("**Thym**" in m.value for m in again.markdown)
 
 
 def test_switch_character_frees_it(camp):

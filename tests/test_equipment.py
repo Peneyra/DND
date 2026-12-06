@@ -195,13 +195,23 @@ def test_player_console_attacks_and_buys(table):
     at = st_testing.AppTest.from_file(os.path.join(HERE, "..", "app", "player.py"), default_timeout=30)
     at.query_params["campaign"] = "t"
     at.query_params["char"] = "thym"
+    at.query_params["view"] = "gear"
     at.run()
     assert not at.exception, at.exception
     assert any("Longsword" in m.value and "to hit" in m.value for m in at.markdown)
+    at.query_params["view"] = "roll"
+    at.run()
+    next(b for b in at.button if b.key == "rcat-attack").click()
+    at.run()
+    next(b for b in at.button if b.key == "rw-longsword").click()
+    at.run()
     next(b for b in at.button if b.key == "patk-atk").click()
     at.run()
     assert not at.exception, at.exception
     assert [e for e in Session(Repo(), "t").events() if e["type"] == "roll"][-1]["reason"] == "longsword attack"
+    assert any("Longsword attack: **" in s.value for s in at.success)
+    at.query_params["view"] = "gear"
+    at.run()
     Characters(Repo(), "t").earn("thym", {"gp": 5})
     at.selectbox(key="pinv-additem").set_value("torch")
     at.number_input(key="pinv-addqty").set_value(3)

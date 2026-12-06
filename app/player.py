@@ -1,10 +1,10 @@
 """Player view: a phone-sized page for one character.
 
-Served on the home network by `dm app --players`. Players see their own sheet, the
-story the DM has posted, the public side of the initiative order, and the party's rolls.
-They can roll checks, saves, weapon attacks, damage and dice for their own character, and
-manage their own inventory and coins. They can't see scenarios, the DM's rolls, monster
-hit points or unrevealed NPC names, and they can't change anything else.
+Served on the home network by `dm app --players`. The home screen is the story the DM
+has posted. A bar at the top of every screen holds the menu, a Story button (with a dot
+when something new arrives) and a Roll button, which opens a step-by-step roll menu.
+Players can't see scenarios, the DM's rolls, monster hit points or unrevealed NPC names,
+and they can't change anything except their own coins, gear, healing and slots.
 """
 from __future__ import annotations
 
@@ -18,14 +18,15 @@ ROOT = Path(os.environ.get("DM_ROOT") or Path(__file__).resolve().parent.parent)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from dmkit.characters import ABILITIES, SKILLS, Characters, check_bonus, modifier, proficiency_bonus  # noqa: E402
+from dmkit.characters import ABILITIES, SKILLS, Characters, check_bonus, modifier, passive, proficiency_bonus  # noqa: E402
 from dmkit.combat import Encounter  # noqa: E402
 from dmkit.data import Repo  # noqa: E402
+from dmkit.equipment import nice  # noqa: E402
 from dmkit.paths import Paths  # noqa: E402
+from dmkit.presence import new_seat, release, taken_by_others, touch  # noqa: E402
 from dmkit.session import Session  # noqa: E402
 from dmkit.story import Story  # noqa: E402
-from dmkit.presence import new_seat, release, taken_by_others, touch  # noqa: E402
-from dmkit.equipment import nice  # noqa: E402
+from dmkit.wording import ABILITY_NAMES, check_name, death_state, feed_line, say, signed  # noqa: E402
 
 REFRESH_SECONDS = 3
 
@@ -35,6 +36,15 @@ repo = Repo(Paths(ROOT))
 
 def table_campaigns() -> list[str]:
     return [c for c in repo.campaign_ids() if repo.campaign(c).get("mode") != "chat"]
+
+
+def flash(kind, text):
+    st.session_state.setdefault("flash", []).append((kind, text))
+
+
+def show_flash():
+    for kind, text in st.session_state.pop("flash", []):
+        getattr(st, kind)(text)
 
 
 # ---------- who am I? (kept in the URL so a phone can bookmark it) ----------
@@ -50,15 +60,17 @@ if cid is None:
     default = campaigns.index(live[0]) if live else 0
     cid = campaigns[0] if len(campaigns) == 1 else st.selectbox(
         "Campaign", campaigns, index=default, format_func=lambda c: f"{c} · live" if c in live else c)
+picking = qp.get("char") is None
 
 
 @st.fragment(run_every=REFRESH_SECONDS)
 def live_campaign_banner():
-    """Say which campaign is live, and offer a switch when this one isn't."""
+    """Say which campaign is live, and offer a switch when this one isn't. Quiet in play when all is well."""
     now_live = repo.live_campaign_ids(table_campaigns())
     n = repo.campaign(cid).get("current_session")
     if n is not None:
-        st.caption(f"Campaign **{cid}** · session {n} live")
+        if picking:
+            st.caption(f"Campaign **{cid}** · session {n} live")
         return
     others = [c for c in now_live if c != cid]
     if not others:
@@ -74,7 +86,6 @@ def live_campaign_banner():
         st.rerun()
 
 
-live_campaign_banner()
 chars = Characters(repo, cid)
 party = [c for c in (repo.campaign(cid).get("party") or []) if c in chars.ids()]
 # this screen's seat: kept in the URL so a refresh still counts as the same screen
@@ -87,8 +98,8 @@ if char_id and char_id in taken:
     st.warning(f"{chars.get(char_id)['name']} is already being played on another screen. Pick your own character.")
     char_id = None
 if char_id is None:
-    for kind, text in st.session_state.pop("flash", []):
-        getattr(st, kind)(text)
+    live_campaign_banner()
+    show_flash()
     st.title("Who are you playing?")
     free = [c for c in party if c not in taken]
     if free:
@@ -120,71 +131,139 @@ if char_id is None:
 
 session = Session(repo, cid)
 
+# ---------- screens ----------
+MENU = {"sheet": "🧍 Character", "gear": "🎒 Gear and coins", "spells": "✨ Spells",
+        "features": "⚡ Features and rests", "table": "🎲 Table rolls"}
+screen = qp.get("view") if qp.get("view") in (*MENU, "roll") else "story"
 
-def flash(kind, text):
-    st.session_state.setdefault("flash", []).append((kind, text))
+
+def go(view: str) -> None:
+    if view == "story":
+        st.query_params.pop("view", None)
+    else:
+        st.query_params["view"] = view
+    st.rerun()
 
 
-# ---------- live parts: refresh on their own so the phone stays current ----------
+def newest_story_id() -> int | None:
+    posts = Story(repo, cid).entries()
+    return posts[-1]["id"] if posts else None
+
+
+# ---------- top bar: menu, Story (with a dot), Roll ----------
 @st.fragment(run_every=REFRESH_SECONDS)
-def live_sheet():
+def story_button():
+    newest = newest_story_id()
+    if "seen-story" not in st.session_state:
+        st.session_state["seen-story"] = newest  # old posts don't count as news
+    if screen == "story":
+        st.session_state["seen-story"] = newest
+    seen = st.session_state["seen-story"]
+    unseen = newest is not None and (seen is None or seen < newest)
+    if unseen and st.session_state.get("toasted-story") != newest:
+        st.toast("📜 New story from the DM")
+        st.session_state["toasted-story"] = newest
+    label = "📜 Story  🔴" if unseen else "📜 Story"
+    if st.button(label, key="nav-story", type="primary" if unseen else "secondary"):
+        go("story")
+
+
+bar = st.container(horizontal=True, vertical_alignment="center", gap="small", key="topbar")
+with bar:
+    with st.popover("☰", key=f"menu-{screen}"):  # a fresh key per screen, so it closes after you pick
+        c0 = chars.get(char_id)
+        for view, label in MENU.items():
+            if view == "spells" and not c0.get("spells"):
+                continue
+            if st.button(label, key=f"menu-go-{view}", use_container_width=True,
+                         type="primary" if view == screen else "secondary"):
+                go(view)
+        if st.button("Switch character", key="switch-char", use_container_width=True, type="tertiary"):
+            release(repo, cid, char_id, seat)  # free this character for someone else straight away
+            st.query_params.clear()
+            st.query_params.update({"campaign": cid, "seat": seat})
+            st.rerun()
+    story_button()
+    if st.button("🎲 Roll", key="nav-roll", type="primary" if screen == "roll" else "secondary"):
+        go("roll")
+
+
+# ---------- the strip: who you are and how you're doing, on every screen ----------
+@st.fragment(run_every=REFRESH_SECONDS)
+def live_strip():
     c = chars.get(char_id)
     touch(repo, cid, char_id, c["name"], seat)  # holds this character for this screen; the DM sees it's open
     hp = c["hp"]
-    st.title(c["name"])
-    st.caption(f"{c['race']} {c['class']} {c['level']} · played by {c['player']}")
-    temp = f" (+{hp['temp']} temp)" if hp.get("temp") else ""
-    st.markdown(f"### HP {hp['current']}/{hp['max']}{temp} · AC {c['ac']} · Prof +{proficiency_bonus(c['level'])}")
+    temp = f" (+{hp['temp']} temporary)" if hp.get("temp") else ""
+    st.markdown(f"**{c['name']}** · {nice(c['race'])} {nice(c['class'])}, level {c['level']}  \n"
+                f"HP **{hp['current']}** of {hp['max']}{temp} · AC **{c['ac']}**")
+    if c.get("conditions"):
+        st.warning(", ".join(nice(x) for x in c["conditions"]))
+    enc = Encounter(repo, cid)
+    if enc.active():
+        view = enc.public_view()
+        turn = next((r for r in view["rows"] if r["current"]), None)
+        if turn and turn["name"] == c["name"]:
+            st.success("⚔️ Your turn!")
+            if st.session_state.get("seen-turn") != view["round"]:
+                st.toast("⚔️ It's your turn!")
+                st.session_state["seen-turn"] = view["round"]
     if hp["current"] == 0:
         ds = c.get("death_saves") or {"success": 0, "fail": 0}
-        ticks = "✓" * ds["success"] + "○" * (3 - ds["success"]) + "   " + "✗" * ds["fail"] + "○" * (3 - ds["fail"])
+        ticks = f"successes {'●' * ds['success']}{'○' * (3 - ds['success'])} · failures {'●' * ds['fail']}{'○' * (3 - ds['fail'])}"
         if ds["fail"] >= 3:
             st.error("You have died.")
         elif ds["success"] >= 3:
-            st.warning(f"You're at 0 HP but stable. {ticks}")
+            st.warning(f"You're down but stable. {ticks}")
         else:
-            st.error(f"You're at 0 HP. On your turn, roll a death save.   {ticks}")
+            st.error(f"You're down. Roll a death save on your turn. {ticks}")
             if st.button("Roll death save", type="primary", key="deathsave", use_container_width=True):
-                try:
-                    r, state = chars.death_save(char_id)
-                    flash("success", f"Death save: {r} · {state}")
-                except Exception as e:
-                    flash("error", str(e))
-                st.rerun()
-    if c.get("conditions"):
-        st.warning("Conditions: " + ", ".join(c["conditions"]))
+                roll_death_save()
 
 
+def roll_death_save():
+    try:
+        r, state = chars.death_save(char_id)
+        flash("success", say("Death save", r) + f" That's {death_state(state)}")
+    except Exception as e:
+        flash("error", str(e))
+    st.rerun()
+
+
+live_strip()
+live_campaign_banner()
+show_flash()
+open_session = session.current() is not None
+
+
+# ---------- story (home) ----------
 @st.fragment(run_every=REFRESH_SECONDS)
-def live_initiative():
+def live_fight():
     enc = Encounter(repo, cid)
     if not enc.active():
         return
-    if not enc.in_fight(char_id):
-        st.info("A fight has started. Roll initiative to join it.")
-        if st.button("Roll initiative", type="primary", key="join-fight", use_container_width=True):
-            try:
-                e = enc.add_pc(char_id)
-                flash("success", f"Initiative {e['init']}")
-            except Exception as err:
-                flash("error", str(err))
-            st.rerun()
     view = enc.public_view()
-    st.subheader(f"⚔️ {view['name']} · round {view['round']}")
-    me = chars.get(char_id)["name"]
-    for r in view["rows"]:
-        marker = "▶ " if r["current"] else ""
-        state = r["hp"] if r["hp"] else r["health"]
-        conds = f" · {', '.join(r['conditions'])}" if r["conditions"] else ""
-        line = f"{marker}**{r['init']}** {r['name']} · {state}{conds}"
-        if r["current"] and r["name"] == me:
-            st.success(f"Your turn! {line}")
-            turn_id = f"{view['round']}"
-            if st.session_state.get("seen-turn") != turn_id:
-                st.toast("⚔️ It's your turn!")
-                st.session_state["seen-turn"] = turn_id
-        else:
-            st.markdown(line)
+    with st.container(border=True):
+        st.markdown(f"**⚔️ {view['name']} · round {view['round']}**")
+        if not enc.in_fight(char_id):
+            st.info("A fight has started. Roll initiative to join it.")
+            if st.button("Roll initiative", type="primary", key="join-fight", use_container_width=True):
+                join_fight()
+        me = chars.get(char_id)["name"]
+        for r in view["rows"]:
+            state = r["hp"] if r["hp"] else r["health"]
+            conds = f" · {', '.join(r['conditions'])}" if r["conditions"] else ""
+            line = f"{r['init']} · {r['name']} · {state}{conds}"
+            st.markdown(f"▶ **{line}**" + ("  ← you" if r["name"] == me else "") if r["current"] else line)
+
+
+def join_fight():
+    try:
+        e = Encounter(repo, cid).add_pc(char_id)
+        flash("success", f"Initiative: **{e['init']}**. You're in the fight.")
+    except Exception as err:
+        flash("error", str(err))
+    st.rerun()
 
 
 STORY_SHOWN = 4
@@ -194,135 +273,234 @@ STORY_SHOWN = 4
 def live_story():
     posts = Story(repo, cid).entries()
     if not posts:
+        st.caption("Nothing from the DM yet. The story shows up here as it happens.")
         return
-    newest_id = posts[-1]["id"]
-    if st.session_state.get("seen-story", newest_id) < newest_id:
-        st.toast("📜 New story from the DM")
-    st.session_state["seen-story"] = newest_id
-    st.subheader("📜 Story")
+    st.session_state["seen-story"] = posts[-1]["id"]
     newest, *older = list(reversed(posts))
-    st.info(newest["text"])
+    with st.container(border=True):
+        st.markdown(newest["text"])
     for e in older[:STORY_SHOWN - 1]:
         st.markdown(e["text"])
+        st.divider()
     if len(older) >= STORY_SHOWN:
         with st.expander(f"Earlier ({len(older) - STORY_SHOWN + 1})"):
             for e in older[STORY_SHOWN - 1:]:
                 st.markdown(e["text"])
+                st.divider()
 
 
-@st.fragment(run_every=REFRESH_SECONDS)
-def live_rolls():
-    if session.current() is None:
-        st.caption("No session running.")
-        return
-    party_names = {chars.get(c)["name"] for c in party}
-    rolls = [e for e in session.events() if e["type"] == "roll" and e.get("who") in party_names]
-    for e in reversed(rolls[-8:]):
-        why = f" · {e['reason']}" if e.get("reason") else ""
-        st.markdown(f"🎲 {e['who']}: {e['expr']} = **{e['total']}**{why}")
-    if not rolls:
-        st.caption("No party rolls yet this session.")
+# ---------- roll: a step-by-step menu ----------
+MODES = ["Disadvantage", "Normal", "Advantage"]
 
 
-for kind, text in st.session_state.pop("flash", []):
-    getattr(st, kind)(text)
-
-live_sheet()
-if Encounter(repo, cid).active():  # in a fight, the turn order comes first
-    live_initiative()
-    live_story()
-else:
-    live_story()
-    live_initiative()
-
-# ---------- rolling ----------
-st.subheader("Roll")
-open_session = session.current() is not None
-c = chars.get(char_id)
-mode = st.radio("Mode", ["normal", "advantage", "disadvantage"], horizontal=True,
-                help="Applies to checks, saves and weapon attacks")
-roll_mode = {"advantage": "adv", "disadvantage": "dis"}.get(mode)
+def do_roll(fn) -> None:
+    """Run a roll, keep the result to show at the top, and put the toggle back to Normal."""
+    try:
+        st.session_state["roll-result"] = ("success", fn())
+    except Exception as e:  # dmkit raises readable errors
+        st.session_state["roll-result"] = ("error", str(e))
+    st.session_state["roll-reset"] = True
+    st.rerun()
 
 
-def roll_button(what: str, label: str, k: str) -> None:
-    bonus = check_bonus(c, what)[0]
-    if st.button(f"{label} {bonus:+d}", key=k, disabled=not open_session):
-        try:
-            r, lbl = chars.check(char_id, what, roll_mode)
-            flash("success", f"{lbl}: {r}")
-        except Exception as e:
-            flash("error", str(e))
+def grid(key: str):
+    return st.container(horizontal=True, wrap=True, gap="small", key=key)
+
+
+def roll_screen() -> None:
+    c = chars.get(char_id)
+    if st.session_state.pop("roll-reset", False) or st.session_state.get("roll-mode") not in MODES:
+        st.session_state["roll-mode"] = "Normal"
+    if "roll-result" in st.session_state:
+        kind, text = st.session_state.pop("roll-result")
+        getattr(st, kind)(text)
+    if not open_session:
+        st.caption("Rolling opens when the DM starts the session.")
+    mode = st.segmented_control("Roll with", MODES, key="roll-mode", required=True, width="stretch",
+                                help="For checks, saves and attacks. Goes back to Normal after each roll.")
+    roll_mode = {"Advantage": "adv", "Disadvantage": "dis"}.get(mode)
+    path = st.session_state.setdefault("roll-path", [])
+    off = not open_session
+
+    def step(*p):
+        st.session_state["roll-path"] = list(p)
         st.rerun()
 
+    if path:
+        names = {"skill": "Skill check", "ability": "Ability check", "save": "Saving throw",
+                 "attack": "Weapon attack", "spell": "Spell", "dice": "Other dice"}
+        trail = " › ".join([names.get(path[0], path[0])] + [nice(x) for x in path[1:]])
+        row = st.container(horizontal=True, vertical_alignment="center", key="roll-trail")
+        with row:
+            if st.button("‹ Back", key="roll-back", type="tertiary"):
+                step(*path[:-1])
+            st.markdown(f"**{trail}**")
 
-# one tap to roll: every skill, save and ability with its bonus on the button
-profs = {s.lower() for s in (c.get("proficiencies") or {}).get("skills") or []}
-st.caption("Skills (● proficient)")
-with st.container(horizontal=True, wrap=True, gap="small", key="grid-skills"):
-    for sk in SKILLS:
-        roll_button(sk, ("● " if sk in profs else "") + nice(sk), f"chk-{sk}")
-st.caption("Saving throws and plain ability checks")
-with st.container(horizontal=True, wrap=True, gap="small", key="grid-saves"):
-    for a in ABILITIES:
-        roll_button(f"{a} save", f"{a.upper()} save", f"chk-{a}-save")
-    for a in ABILITIES:
-        roll_button(a, a.upper(), f"chk-{a}")
-st.subheader("Attacks")
-import inventory_ui  # noqa: E402
-inventory_ui.attacks(repo, cid, char_id, "patk", open_session, roll_mode)
-with st.form("dice", clear_on_submit=True):
-    expr = st.text_input("Other dice", placeholder="1d8+3")
-    why = st.text_input("For", placeholder="Shortsword damage")
-    if st.form_submit_button("Roll dice", disabled=not open_session, use_container_width=True) and expr:
-        try:
-            flash("success", str(session.roll(expr, who=c["name"], reason=why or None)))
-        except Exception as e:
-            flash("error", str(e))
-        st.rerun()
-if not open_session:
-    st.caption("Rolling opens when the DM starts the session.")
+    def check(what: str, label: str, key: str) -> None:
+        bonus = check_bonus(c, what)[0]
+        if st.button(f"{label} {signed(bonus)}", key=key, disabled=off):
+            do_roll(lambda: say(check_name(what), chars.check(char_id, what, roll_mode)[0]))
 
-st.subheader("Party rolls")
-live_rolls()
+    if not path:
+        enc = Encounter(repo, cid)
+        hp0 = c["hp"]["current"] == 0
+        with grid("roll-top"):
+            for k, label in (("skill", "Skill check"), ("ability", "Ability check"), ("save", "Saving throw")):
+                if st.button(label, key=f"rcat-{k}"):
+                    step(k)
+            if chars.attacks(char_id) and st.button("Weapon attack", key="rcat-attack"):
+                step("attack")
+            if c.get("spells") and st.button("Spell", key="rcat-spell"):
+                step("spell")
+            if enc.active() and not enc.in_fight(char_id) and st.button("Initiative", key="rcat-init", disabled=off):
+                join_fight()
+            if hp0 and st.button("Death save", key="rcat-death", disabled=off):
+                roll_death_save()
+            if st.button("Other dice", key="rcat-dice"):
+                step("dice")
+    elif path[0] == "skill":
+        trained = {s.lower() for s in (c.get("proficiencies") or {}).get("skills") or []}
+        for title, group in (("Trained", [s for s in SKILLS if s in trained]),
+                             ("Untrained", [s for s in SKILLS if s not in trained])):
+            if group:
+                st.caption(title)
+                with grid(f"grid-{title}"):
+                    for sk in group:
+                        check(sk, nice(sk), f"chk-{sk}")
+    elif path[0] == "ability":
+        with grid("grid-ability"):
+            for a in ABILITIES:
+                check(a, ABILITY_NAMES[a], f"chk-{a}")
+    elif path[0] == "save":
+        saves = set((c.get("proficiencies") or {}).get("saves") or [])
+        with grid("grid-saves"):
+            for a in ABILITIES:
+                check(f"{a} save", ABILITY_NAMES[a] + (" ✓" if a in saves else ""), f"chk-{a}-save")
+        st.caption("✓ marks the saves your class is trained in.")
+    elif path[0] == "attack" and len(path) == 1:
+        with grid("grid-weapons"):
+            for a in chars.attacks(char_id):
+                if st.button(f"{nice(a['weapon'])} {signed(a['bonus'])}", key=f"rw-{a['weapon']}"):
+                    step("attack", a["weapon"])
+    elif path[0] == "attack":
+        import inventory_ui
+        a = next((x for x in chars.attacks(char_id) if x["weapon"] == path[1]), None)
+        if a is None:
+            st.caption("You're not holding that any more.")
+            return
+        st.markdown(inventory_ui.attack_line(a))
+        two = st.toggle("Two hands", key="patk-two", disabled=not a["two_handed"]) if a["two_handed"] else False
+        w = a["weapon"]
+        with grid("grid-attack"):
+            if st.button("Attack roll", key="patk-atk", type="primary", disabled=off):
+                do_roll(lambda: say(f"{nice(w)} attack", chars.attack_roll(char_id, w, roll_mode)))
+            if a["damage"] != "0":
+                kind = f" {a['damage_type']}" if a.get("damage_type") else ""
+                if st.button("Damage", key="patk-dmg", disabled=off):
+                    do_roll(lambda: say(f"{nice(w)} damage", chars.damage_roll(char_id, w, two_handed=two)) + kind)
+                if st.button("Critical hit damage", key="patk-crit", disabled=off):
+                    do_roll(lambda: say(f"{nice(w)} critical damage",
+                                        chars.damage_roll(char_id, w, crit=True, two_handed=two)) + kind)
+    elif path[0] == "spell":
+        from dmkit.spells import clean_name, spell
+        st.caption("Casting uses a slot when the spell needs one, and rolls whatever the spell rolls.")
+        with grid("grid-spells"):
+            for s in c.get("spells") or []:
+                sp = spell(repo.paths.root, s)
+                if not sp:
+                    continue
+                tag = " (cantrip)" if sp["level"] == 0 else ""
+                if st.button(f"{nice(clean_name(s))}{tag}", key=f"rsp-{clean_name(s)}", disabled=off):
+                    do_roll(lambda s=s: f"**{nice(clean_name(s))}**  \n" + "  \n".join(chars.cast(char_id, s)))
+    elif path[0] == "dice":
+        with st.form("dice", clear_on_submit=True):
+            expr = st.text_input("Dice", placeholder="2d6+1")
+            why = st.text_input("What for (optional)", placeholder="Bonus damage")
+            if st.form_submit_button("Roll", disabled=off, use_container_width=True) and expr:
+                do_roll(lambda: say(why or expr, session.roll(expr, who=c["name"], reason=why or None)))
 
-# ---------- full sheet ----------
-with st.expander("Abilities and skills"):
-    st.markdown("   ".join(f"**{k.upper()}** {v} ({modifier(v):+d})" for k, v in c["abilities"].items()))
-    profs = {s.lower() for s in (c.get("proficiencies") or {}).get("skills") or []}
-    st.markdown("\n".join(f"- {'●' if s in profs else '○'} {s.title()} {check_bonus(c, s)[0]:+d}" for s in SKILLS))
+
+# ---------- the other screens ----------
+def sheet_screen() -> None:
+    c = chars.get(char_id)
+    pb = proficiency_bonus(c["level"])
     saves = set((c.get("proficiencies") or {}).get("saves") or [])
-    st.markdown("**Saves** " + "   ".join(f"{'●' if a in saves else '○'} {a.upper()} {check_bonus(c, a + ' save')[0]:+d}"
-                                       for a in ABILITIES))
-with st.expander("Inventory"):
-    inventory_ui.inventory(repo, cid, char_id, "pinv")
-if c.get("spells"):
-    st.subheader("Spells")
-    import spells_ui  # noqa: E402
-    spells_ui.render(repo, cid, char_id, "psp", open_session)
-import levels_ui  # noqa: E402
-st.subheader("Features")
-levels_ui.features(repo, cid, char_id, "pfeat")
-with st.expander("Hit points, rests and level up"):
+    st.markdown(f"Proficiency bonus **{signed(pb)}** · Passive Perception **{passive(c, 'perception')}**")
+    rows = ["| Ability | Score | Check | Save |", "|---|---|---|---|"]
+    for a in ABILITIES:
+        save = check_bonus(c, f"{a} save")[0]
+        rows.append(f"| {ABILITY_NAMES[a]} | {c['abilities'][a]} | {signed(modifier(c['abilities'][a]))} "
+                    f"| {signed(save)}{' ✓' if a in saves else ''} |")
+    st.markdown("\n".join(rows))
+    trained = {s.lower() for s in (c.get("proficiencies") or {}).get("skills") or []}
+    st.markdown("**Skills**")
+    st.markdown("\n".join(f"- {'**' + nice(s) + '**' if s in trained else nice(s)} {signed(check_bonus(c, s)[0])}"
+                          f" · {ABILITY_NAMES[SKILLS[s]]}" for s in SKILLS))
+    st.caption("Bold skills are the ones you're trained in. ✓ marks trained saves.")
+    st.subheader("Hit points")
     h = st.container(horizontal=True, vertical_alignment="bottom", key="hp-self")
     with h:
         amt = int(st.number_input("Amount", min_value=0, value=0, step=1, key="hp-amt", width=120))
         if st.button("Heal", key="hp-heal", disabled=amt == 0):
             chars.adjust_hp(char_id, amt)
-            flash("success", f"Healed {amt}")
+            flash("success", f"Healed {amt}.")
             st.rerun()
-        if st.button("Set temp HP", key="hp-temp", disabled=amt == 0):
+        if st.button("Set temporary HP", key="hp-temp", disabled=amt == 0):
             chars.set_temp_hp(char_id, amt)
-            flash("success", f"Temporary HP {amt}")
+            flash("success", f"{amt} temporary hit points.")
             st.rerun()
-    st.caption("Damage is the DM's to apply.")
-    levels_ui.rests(repo, cid, char_id, "prest")
+    st.caption("Your DM applies damage.")
+    import levels_ui
+    st.subheader("Level")
     levels_ui.level_up(repo, cid, char_id, "plvl")
-if c.get("backstory"):
-    with st.expander("Backstory"):
+    if c.get("backstory"):
+        st.subheader("Backstory")
         st.write(c["backstory"])
 
-if st.button("Switch character"):
-    release(repo, cid, char_id, seat)  # free this character for someone else straight away
-    st.query_params.clear()
-    st.query_params.update({"campaign": cid, "seat": seat})
-    st.rerun()
+
+def gear_screen() -> None:
+    import inventory_ui
+    rows = chars.attacks(char_id)
+    if rows:
+        st.subheader("Weapons")
+        for a in rows:
+            st.markdown(inventory_ui.attack_line(a))
+        st.caption("Roll attacks and damage from 🎲 Roll.")
+    st.subheader("Gear and coins")
+    inventory_ui.inventory(repo, cid, char_id, "pinv")
+
+
+def spells_screen() -> None:
+    import spells_ui
+    spells_ui.render(repo, cid, char_id, "psp", open_session)
+
+
+def features_screen() -> None:
+    import levels_ui
+    levels_ui.features(repo, cid, char_id, "pfeat")
+    st.subheader("Rests")
+    levels_ui.rests(repo, cid, char_id, "prest")
+
+
+@st.fragment(run_every=REFRESH_SECONDS)
+def table_screen() -> None:
+    if session.current() is None:
+        st.caption("No session running.")
+        return
+    party_names = {chars.get(x)["name"] for x in party}
+    rolls = [e for e in session.events() if e["type"] == "roll" and e.get("who") in party_names]
+    for e in reversed(rolls[-15:]):
+        st.markdown(feed_line(e))
+    if not rolls:
+        st.caption("No party rolls yet this session.")
+
+
+if screen == "story":
+    live_fight()
+    live_story()
+elif screen == "roll":
+    roll_screen()
+else:
+    st.subheader(MENU[screen].split(" ", 1)[1])
+    {"sheet": sheet_screen, "gear": gear_screen, "spells": spells_screen,
+     "features": features_screen, "table": table_screen}[screen]()

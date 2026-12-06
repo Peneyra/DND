@@ -33,10 +33,10 @@ def features(repo, cid: str, char_id: str, key: str) -> None:
         head = f"**{nice(f['name'])}**" + (f" · {f['source']}" if f.get("source") else "")
         if u:
             left = u["max"] - u["used"]
-            pips = "●" * left + "○" * u["used"] if u["max"] <= 12 else f"{left} of {u['max']}"
+            pips = "●" * left + "○" * u["used"] if u["max"] <= 12 else ""
             row = st.container(horizontal=True, vertical_alignment="center", key=f"{key}-f-{f['name']}")
             with row:
-                st.markdown(f"{head} · {pips} · back on a {u['rest']} rest")
+                st.markdown(f"{head} · {pips} · {left} of {u['max']} left, back after a {u['rest']} rest")
                 if st.button("Use", key=f"{key}-use-{f['name']}", disabled=left <= 0):
                     _do(lambda n=f["name"]: L.use_feature(chars, char_id, n, 1), f"Used {nice(f['name'])}")
                 if st.button("Undo", key=f"{key}-undo-{f['name']}", type="tertiary", disabled=u["used"] == 0):
@@ -52,7 +52,7 @@ def rests(repo, cid: str, char_id: str, key: str) -> None:
     c = chars.get(char_id)
     lv = int(c.get("level", 1))
     left = lv - int(c.get("hit_dice_used", 0))
-    st.caption(f"Hit dice: {left} of {lv} d{L.hit_die(c)} left")
+    st.caption(f"Hit dice: {left} of {lv} left (d{L.hit_die(c)} each)")
     r = st.container(horizontal=True, vertical_alignment="bottom", key=f"{key}-rests")
     with r:
         n = st.number_input("Hit dice to spend", min_value=0, max_value=max(0, left), value=min(1, left), step=1,
@@ -60,7 +60,7 @@ def rests(repo, cid: str, char_id: str, key: str) -> None:
         if st.button("Short rest", key=f"{key}-short"):
             _do(lambda: L.short_rest(chars, char_id, int(n)), "Short rest: healed {result}")
         if st.button("Long rest", key=f"{key}-long", type="primary"):
-            _do(lambda: L.long_rest(chars, char_id), "Long rest: everything back")
+            _do(lambda: L.long_rest(chars, char_id), "Long rest: hit points, slots and features are back")
 
 
 def level_up(repo, cid: str, char_id: str, key: str) -> None:
@@ -73,7 +73,7 @@ def level_up(repo, cid: str, char_id: str, key: str) -> None:
         st.caption(str(e))
         return
     xp, need = int(c.get("xp", 0)), p["xp_needed"]
-    st.caption(f"XP {xp}" + (f" · level {p['level']} at {need}" if need else "")
+    st.caption(f"{xp} XP" + (f" · level {p['level']} at {need} XP" if need else "")
                + (" · ready to level up" if need and xp >= need else ""))
     if not st.toggle(f"Level up to {p['level']}", key=f"{key}-open"):
         return

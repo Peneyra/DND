@@ -26,10 +26,10 @@ def _do(fn, ok: str):
 
 
 def attack_line(a: dict) -> str:
-    two = f" (two hands {a['two_handed']})" if a["two_handed"] else ""
+    two = f" ({a['two_handed']} with two hands)" if a["two_handed"] else ""
     notes = f" · {', '.join(a['notes'])}" if a["notes"] else ""
-    count = f" x{a['qty']}" if a["qty"] > 1 else ""
-    return f"**{a['weapon'].title()}{count}** {a['bonus']:+d} to hit · {a['damage']} {a['damage_type']}{two}{notes}"
+    count = f" ×{a['qty']}" if a["qty"] > 1 else ""
+    return f"**{nice(a['weapon'])}{count}**: {a['bonus']:+d} to hit, {a['damage']} {a['damage_type']}{two}{notes}"
 
 
 def attacks(repo, cid: str, char_id: str, key: str, open_session: bool, mode: str | None = None) -> None:

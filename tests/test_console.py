@@ -58,10 +58,16 @@ def test_console_grid_heal_and_toasts(thym):
     at = st_testing.AppTest.from_file(PLAYER, default_timeout=30)
     at.query_params["campaign"] = "t"
     at.query_params["char"] = "thym"
+    at.query_params["view"] = "roll"
+    labels = {}
+    for path in ("skill", "ability", "save"):
+        at.session_state["roll-path"] = [path]
+        at.run()
+        assert not at.exception, at.exception
+        labels |= {b.key: b.label for b in at.button if str(b.key).startswith("chk-")}
+    assert len(labels) == 18 + 6 + 6 and labels["chk-athletics"].startswith("Athletics +")
+    at.query_params["view"] = "sheet"
     at.run()
-    assert not at.exception, at.exception
-    labels = {b.key: b.label for b in at.button if str(b.key).startswith("chk-")}
-    assert len(labels) == 18 + 6 + 6 and labels["chk-athletics"].startswith("● Athletics")
     at.number_input(key="hp-amt").set_value(3).run()
     next(b for b in at.button if b.key == "hp-heal").click()
     at.run()

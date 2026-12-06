@@ -117,4 +117,4 @@ def test_cli_party_creatures_and_deathsave(fight, capsys):
     Characters(Repo(), "t").adjust_hp("vex", -100)
     dm("deathsave", "t", "vex")
     out = capsys.readouterr().out
-    assert "death save" in out or "saved" in out or "failed" in out or "1 HP" in out
+    assert "so far" in out or "stable" in out or "dead" in out or "1 HP" in out

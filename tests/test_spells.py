@@ -57,7 +57,7 @@ def wiz(repo_copy, monkeypatch):
 def test_casting_spends_slots_and_rolls(wiz):
     ch = Characters(Repo(), "t")
     lines = ch.cast("ola", "Fire Bolt")
-    assert lines[0].startswith("spell attack") and "fire" in lines[1]
+    assert lines[0].startswith("Spell attack") and lines[1].startswith("Fire damage")
     assert ch.slots("ola") == {1: (2, 0)}                          # cantrips are free
     ch.cast("ola", "Magic Missile")
     assert ch.slots("ola") == {1: (2, 1)}
@@ -79,17 +79,18 @@ def test_casting_spends_slots_and_rolls(wiz):
 
 def test_cli_cast(wiz, capsys):
     dm("cast", "t", "ola", "Burning", "Hands")
-    assert "DEX save against DC" in capsys.readouterr().out
+    assert "Dexterity save against DC" in capsys.readouterr().out
 
 
 def test_console_spells(wiz):
     at = st_testing.AppTest.from_file(os.path.join(os.path.dirname(__file__), "..", "app", "player.py"), default_timeout=30)
     at.query_params["campaign"] = "t"
     at.query_params["char"] = "ola"
+    at.query_params["view"] = "spells"
     at.run()
     assert not at.exception, at.exception
     text = "\n".join(m.value for m in at.markdown)
-    assert "Spell save DC" in text and "Level 1 slots: ●●" in text
+    assert "Spell save DC" in text and "1st-level slots: ●●" in text
     next(b for b in at.button if b.key == "psp-cast-Magic Missile").click()
     at.run()
     assert not at.exception, at.exception
