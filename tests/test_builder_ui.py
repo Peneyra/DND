@@ -36,7 +36,7 @@ def fill(at, key, race, cls, bg, name, player=None):
     scores = rules.final_scores(race, PB, picks.get("ability-bonus"))
     parent = {}
     for ch in rules.choices(race, cls, bg, scores):
-        for sub in rules.subchoices(ch, picks[ch.id][0]) if ch.kind == "equipment" else []:
+        for sub in rules.subchoices(ch, picks[ch.id][0], cls) if ch.kind in ("equipment", "subclass") else []:
             parent[sub.id] = slug(picks[ch.id][0])
     for second in (False, True):  # set parent picks first; then the picks they open appear
         for ch in rules.choices(race, cls, bg, scores, picks):

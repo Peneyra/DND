@@ -7,7 +7,7 @@ from __future__ import annotations
 import streamlit as st
 
 from dmkit.characters import Characters
-from dmkit.equipment import COINS, CP, catalog, cost_cp, entries, show_cp, wallet_cp
+from dmkit.equipment import COINS, CP, nice, catalog, cost_cp, entries, show_cp, wallet_cp
 
 CUSTOM = "(something else)"
 
@@ -62,13 +62,28 @@ def inventory(repo, cid: str, char_id: str, key: str) -> None:
     cat = catalog(str(repo.paths.root))
     c = chars.get(char_id)
     items = entries(c)
+    flagged = any("equipped" in e for e in items)
+    groups = {"gear": [], "pack": [], "keepsakes": []}
     for e in items:
+        groups[cat.section(e["item"])].append(e)
+    if groups["gear"]:
+        st.markdown("**Worn and in hand**")
+    for e in groups["gear"]:
+        on = e.get("equipped", True) if flagged else True
         about = cat.describe(e["item"])
-        note = f" ({e['note']})" if e.get("note") else ""
-        st.markdown(f"- {e['item']}{' x' + str(e['qty']) if e['qty'] > 1 else ''}{note}"
-                    + (f" · <small>{about}</small>" if about else ""), unsafe_allow_html=True)
+        label = f"{nice(e['item'])}{' x' + str(e['qty']) if e['qty'] > 1 else ''}" + (f" · {about}" if about else "")
+        if st.toggle(label, value=on, key=f"{key}-eq-{e['item']}-{on}") != on:
+            _do(lambda n=e["item"], v=not on: chars.equip(char_id, n, v), "AC is now {result}")
+    for title, grp in (("Pack", groups["pack"]), ("Keepsakes and other things", groups["keepsakes"])):
+        if grp:
+            st.markdown(f"**{title}**")
+            st.markdown("\n".join(f"- {nice(e['item'])}{' x' + str(e['qty']) if e['qty'] > 1 else ''}"
+                                   + (f" ({e['note']})" if e.get("note") else "") for e in grp))
     if not items:
         st.caption("Nothing carried.")
+    known = [(cat.weight(e["item"]) or 0) * e["qty"] for e in items]
+    st.caption(f"Weapons and armor weigh {sum(known):g} lb. Carrying capacity {15 * c['abilities']['str']} lb "
+               "(other gear isn't weighed yet).")
     money = c.get("money") or {}
     st.markdown("**Purse** " + ("   ".join(f"{money.get(k, 0)} {k}" for k in COINS if money.get(k))
                                 or "empty") + f" · worth {show_cp(wallet_cp(money))}")

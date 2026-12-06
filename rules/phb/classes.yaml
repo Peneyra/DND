@@ -250,7 +250,7 @@ bard:
       - Silent Image
       - Sleep
       - Speak with Animals
-      - Tashas Hideous Laughter
+      - Tasha's Hideous Laughter
       - Thunderwave
       - Unseen Servant
       2:
@@ -1272,11 +1272,11 @@ ranger:
       - Cure Wounds
       - Detect Magic
       - Detect Poison and Disease
-      - Ensaring Strike
+      - Ensnaring Strike
       - Fog Cloud
       - Goodberry
       - Hail of Thorns
-      - Hunters Mark
+      - Hunter's Mark
       - Jump
       - Longstrider
       - Speak with Animals
@@ -1997,11 +1997,11 @@ wizard:
       - Shield
       - Silent Image
       - Sleep
-      - Tashas Hideous Laughter
-      - Tensers Floating Disk
+      - Tasha's Hideous Laughter
+      - Tenser's Floating Disk
       - Thunderwave
       - Unseen Servant
-      - Witches Bolt
+      - Witch Bolt
       2:
       - Alter Self
       - Arcane Lock

@@ -76,9 +76,11 @@ class Repo:
         return load_yaml(p)
 
     # campaigns
-    def campaign_ids(self) -> list[str]:
-        return sorted(p.name for p in self.paths.campaigns.iterdir()
-                      if p.is_dir() and not p.name.startswith("_") and (p / "campaign.yaml").exists())
+    def campaign_ids(self, archived: bool = False) -> list[str]:
+        """Campaign folders, without archived ones unless archived=True."""
+        ids = sorted(p.name for p in self.paths.campaigns.iterdir()
+                     if p.is_dir() and not p.name.startswith("_") and (p / "campaign.yaml").exists())
+        return ids if archived else [c for c in ids if not self.campaign(c).get("archived")]
 
     def live_campaign_ids(self, among: list[str] | None = None) -> list[str]:
         """Campaigns with a session open right now, in list order."""

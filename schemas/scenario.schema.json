@@ -102,6 +102,20 @@
               "type": "integer"
             },
             "description": "Scenario ids activated when the task completes"
+          },
+          "read_aloud": {
+            "description": "Text written for players, pushed to the story feed instead of the DM's events when present",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
           }
         }
       }

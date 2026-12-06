@@ -62,29 +62,32 @@ def test_session_scenario_and_flags(app):
 def test_combat_from_the_browser(app):
     click(app, "Start session")
     click(app, "Start encounter")
-    form_kind = next(r for r in app.radio if r.label == "Kind")
-    form_kind.set_value("Scenario template")
-    next(s for s in app.selectbox if s.label == "Template").set_value("1:security")
-    next(n for n in app.number_input if n.label == "Count").set_value(2)
-    click(app, "Add")
-    form_kind = next(r for r in app.radio if r.label == "Kind")
-    form_kind.set_value("Party member")
-    next(n for n in app.number_input if n.label == "Initiative (0 = roll it)").set_value(30)
-    click(app, "Add")
+    app.radio(key="add-kind").set_value("Scenario template").run()
+    app.selectbox(key="add-tpl").set_value("1:security")
+    app.number_input(key="add-tpl-n").set_value(2)
+    press(app, "add-go-tpl")
+    app.radio(key="add-kind").set_value("Party member").run()
+    app.number_input(key="add-init").set_value(30)
+    press(app, "add-go-pc")
     click(app, "Next turn ▶")
     assert any("Brandon's turn" in m for m in messages(app))
-    click(app, "Attack")
+    assert any("Brandon's turn" in m.value for m in app.markdown)          # the turn banner
+    att = next(s for s in app.selectbox if s.label == "Attacker")
+    assert att.value == "brandon"                                          # follows the turn
+    assert next(s for s in app.selectbox if s.label == "Target").value.startswith("warehouse-guard")
+    press(app, "atk-go")
     assert any("vs AC" in m for m in messages(app))
-    click(app, "End encounter")
+    press(app, "end-enc")
+    press(app, "end-enc-yes")
     assert (Repo().paths.campaign("t") / "encounters" / "0001.yaml").exists()
 
 
 def test_errors_show_instead_of_crashing(app):
     click(app, "Start session")
     click(app, "Start encounter")
-    next(r for r in app.radio if r.label == "Kind").set_value("Custom")
-    click(app, "Add")                                      # no name, HP or AC
-    assert any("need a name, HP and AC" in e.value for e in app.error)
+    app.radio(key="add-kind").set_value("Custom").run()
+    press(app, "add-go-custom")                             # no name
+    assert any("need a name" in e.value for e in app.error)
 
 
 def press(at, key):

@@ -1,0 +1,92 @@
+# Level 1 subclasses (Player's Handbook): cleric domains, sorcerer origins, warlock patrons.
+# Feature text is a short summary in our own words; the book has the full rules.
+# Effects the builder applies: spells (always prepared or known), extra_spell_options
+# (added to the class's spell picks), armor, weapons, languages, cantrips,
+# hp_per_level, unarmored_ac, and choices (skills, languages, cantrips, variations).
+cleric:
+  label: Divine Domain
+  options:
+    knowledge:
+      name: Knowledge Domain
+      spells: [command, identify]
+      choices:
+        - {id: languages, label: Knowledge languages, kind: language, count: 2, from: languages}
+        - {id: skills, label: Knowledge skills (with expertise), kind: expertise, count: 2, options: [arcana, history, nature, religion]}
+      features:
+        Blessings of Knowledge: Two extra languages, and proficiency with double your proficiency bonus in two of Arcana, History, Nature and Religion.
+    life:
+      name: Life Domain
+      spells: [bless, cure wounds]
+      armor: [heavy armor]
+      features:
+        Disciple of Life: Healing spells of 1st level or higher restore an extra 2 + the spell's level in hit points.
+    light:
+      name: Light Domain
+      spells: [burning hands, faerie fire]
+      cantrips: [light]
+      features:
+        Warding Flare: When a creature you can see attacks you, use your reaction to give it disadvantage. Uses equal to your Wisdom modifier (minimum 1) per long rest.
+    nature:
+      name: Nature Domain
+      spells: [animal friendship, speak with animals]
+      armor: [heavy armor]
+      choices:
+        - {id: cantrip, label: Nature druid cantrip, kind: cantrip, count: 1, from: druid cantrips}
+        - {id: skill, label: Nature skill, kind: skill, count: 1, options: [animal handling, nature, survival]}
+      features:
+        Acolyte of Nature: One druid cantrip and proficiency in Animal Handling, Nature or Survival.
+    tempest:
+      name: Tempest Domain
+      spells: [fog cloud, thunderwave]
+      armor: [heavy armor]
+      weapons: [martial weapons]
+      features:
+        Wrath of the Storm: When a creature within 5 feet hits you, use your reaction to deal 2d8 lightning or thunder damage (DEX save for half). Uses equal to your Wisdom modifier (minimum 1) per long rest.
+    trickery:
+      name: Trickery Domain
+      spells: [charm person, disguise self]
+      features:
+        Blessing of the Trickster: Touch a willing creature other than you to give it advantage on Stealth checks for an hour, or until you use this again.
+    war:
+      name: War Domain
+      spells: [divine favor, shield of faith]
+      armor: [heavy armor]
+      weapons: [martial weapons]
+      features:
+        War Priest: When you take the Attack action, make one weapon attack as a bonus action. Uses equal to your Wisdom modifier (minimum 1) per long rest.
+sorcerer:
+  label: Sorcerous Origin
+  options:
+    draconic bloodline:
+      name: Draconic Bloodline
+      languages: [Draconic]
+      hp_per_level: 1
+      unarmored_ac: 13
+      choices:
+        - {id: ancestor, label: Dragon ancestor, kind: variation, count: 1, options: [black (acid), blue (lightning), brass (fire), bronze (lightning), copper (acid), gold (fire), green (poison), red (fire), silver (cold), white (cold)]}
+      features:
+        Dragon Ancestor: You speak Draconic, and add double your proficiency bonus to Charisma checks with dragons.
+        Draconic Resilience: Your hit point maximum rises by 1 per sorcerer level, and without armor your AC is 13 + your Dexterity modifier.
+    wild magic:
+      name: Wild Magic
+      features:
+        Wild Magic Surge: After you cast a sorcerer spell of 1st level or higher, the DM can have you roll a d20; on a 1, roll on the Wild Magic Surge table.
+        Tides of Chaos: Gain advantage on one attack, check or save. You get it back after a long rest, or when the DM triggers a surge.
+warlock:
+  label: Otherworldly Patron
+  options:
+    archfey:
+      name: The Archfey
+      extra_spell_options: [faerie fire, sleep]
+      features:
+        Fey Presence: As an action, creatures in a 10-foot cube from you make a WIS save or are charmed or frightened (your choice) until the end of your next turn. Once per short or long rest.
+    fiend:
+      name: The Fiend
+      extra_spell_options: [burning hands, command]
+      features:
+        Dark One's Blessing: When you drop a hostile creature to 0 hit points, gain temporary hit points equal to your Charisma modifier + your warlock level (minimum 1).
+    great old one:
+      name: The Great Old One
+      extra_spell_options: [dissonant whispers, tasha's hideous laughter]
+      features:
+        Awakened Mind: Speak telepathically to any creature you can see within 30 feet that knows a language.

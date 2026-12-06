@@ -16,6 +16,8 @@ import yaml
 from .characters import modifier, proficiency_bonus
 
 COINS = ("cp", "sp", "ep", "gp", "pp")
+AMMO = {"shortbow": "arrow", "longbow": "arrow", "light crossbow": "crossbow bolt", "hand crossbow": "crossbow bolt",
+        "heavy crossbow": "crossbow bolt", "sling": "sling bullet", "blowgun": "blowgun needle"}
 CP = {"cp": 1, "sp": 10, "ep": 50, "gp": 100, "pp": 1000}
 
 
@@ -45,9 +47,11 @@ SMALL_WORDS = {"and", "or", "of", "for", "the", "a", "an", "to", "in", "on", "wi
 def nice(text: str) -> str:
     """Title case that leaves apostrophes, quantities and small words alone: "explorer's pack" -> "Explorer's Pack"."""
     words = str(text).split(" ")
-    out = []
+    out, depth = [], 0
     for i, w in enumerate(words):
-        if re.fullmatch(r"x\d+", w) or (i and w in SMALL_WORDS):
+        inside = depth > 0 or w.startswith("(")  # "rations (1 day)": leave what's in brackets alone
+        depth += w.count("(") - w.count(")")
+        if inside or re.fullmatch(r"x\d+", w) or (i and w in SMALL_WORDS):
             out.append(w)
         else:
             out.append(w[:1].upper() + w[1:])
@@ -148,6 +152,20 @@ class Catalog:
             about = "pack"
         return f"{shown} ({about})" if about else shown
 
+    def weight(self, name: str) -> float | None:
+        n = self.canon(name)
+        for table in (self.weapons, self.armor):
+            if n in table and table[n].get("weight") is not None:
+                return float(table[n]["weight"])
+        return None
+
+    def section(self, name: str) -> str:
+        """Where an item goes on the sheet: worn and wielded gear, the pack, or keepsakes."""
+        k = self.kind(name)
+        if k in ("weapon", "armor"):
+            return "gear"
+        return "pack" if k else "keepsakes"
+
     def weapon_list(self, category: str | None = None, wtype: str | None = None) -> list[str]:
         return [n for n, w in self.weapons.items()
                 if (category is None or w["category"] == category) and (wtype is None or w["type"] == wtype)]
@@ -195,8 +213,13 @@ class Catalog:
         return [{"item": k, "qty": v} for k, v in out.items()]
 
     # ---------- armor class ----------
-    def armor_class(self, items, scores: dict, cls: str | None = None) -> int:
-        """Best armor carried plus a shield; no armor uses 10 + DEX or Unarmored Defense."""
+    def armor_class(self, items, scores: dict, cls: str | None = None, unarmored: int | None = None) -> int:
+        """Best armor worn plus a shield; no armor uses 10 + DEX or Unarmored Defense.
+
+        When the inventory marks what's equipped, only equipped armor and shields count."""
+        items = list(items)
+        if any(isinstance(e, dict) and "equipped" in e for e in items):
+            items = [e for e in items if not isinstance(e, dict) or e.get("equipped", True)]
         names = {self.canon(e["item"] if isinstance(e, dict) else parse_item(e)[0]) for e in items}
         shield = 2 if "shield" in names else 0
         dex = modifier(scores.get("dex", 10))
@@ -210,6 +233,8 @@ class Catalog:
         if best is not None:
             return best + shield
         c = (cls or "").lower()
+        if unarmored:  # Draconic Resilience: 13 + DEX without armor
+            return unarmored + dex + shield
         if c == "barbarian":
             return 10 + dex + modifier(scores.get("con", 10)) + shield
         if c == "monk" and not shield:
@@ -217,6 +242,23 @@ class Catalog:
         return 10 + dex + shield
 
     # ---------- attacks ----------
+    def weapon_attacks_from_text(self, text: str, stats: dict, level: int | None) -> list[dict]:
+        """Attacks for an NPC whose gear is prose: any catalog weapon named in it, proficient."""
+        t = " " + _clean(text) + " "
+        pb = proficiency_bonus(int(level or 1))
+        s, d = modifier(stats.get("str", 10)), modifier(stats.get("dex", 10))
+        out = []
+        for n, w in sorted(self.weapons.items(), key=lambda kv: -len(kv[0])):
+            if f" {n} " in t or f" {n}s " in t or f" {n}," in t or f" {n}." in t:
+                if any(n in o["name"].lower() for o in out):  # "light crossbow" already covers "crossbow"
+                    continue
+                props = w.get("properties") or []
+                mod = max(s, d) if "finesse" in props else d if w["type"] == "ranged" else s
+                dmg = f"{w['damage']}{mod:+d}" if mod and "d" in w["damage"] else w["damage"]
+                out.append({"name": nice(n), "bonus": mod + pb, "damage": dmg, "type": w["damage_type"],
+                            "notes": f"range {w['range']}" if w.get("range") else ""})
+        return out
+
     def proficient(self, char: dict, weapon: str) -> bool:
         w = self.weapons[weapon]
         profs = {_clean(p) for p in ((char.get("proficiencies") or {}).get("weapons") or [])}
@@ -229,11 +271,14 @@ class Catalog:
         pb = proficiency_bonus(char.get("level", 1))
         styles = " ".join(str(n).lower() for n in char.get("notes") or [] if str(n).lower().startswith("fighting style"))
         out = []
-        for e in entries(char):
+        inv = entries(char)
+        flagged = any("equipped" in e for e in inv)
+        shield = any(self.canon(e["item"]) == "shield" and (e.get("equipped", True) if flagged else True) for e in inv)
+        for e in inv:
             n = self.canon(e["item"])
             w = self.weapons.get(n)
-            if not w:
-                continue
+            if not w or (flagged and e.get("equipped") is False):
+                continue  # stowed weapons aren't to hand
             props = w.get("properties") or []
             s, d = modifier(ab["str"]), modifier(ab["dex"])
             mod = max(s, d) if "finesse" in props else d if w["type"] == "ranged" else s
@@ -243,7 +288,7 @@ class Catalog:
                 bonus += 2
             dmg = w["damage"]
             dmg_expr = (f"{dmg}{mod:+d}" if mod else dmg) if "d" in dmg else str(max(0, int(dmg) + mod)) if dmg != "0" else "0"
-            two = f"{w['versatile']}{mod:+d}" if w.get("versatile") else None
+            two = f"{w['versatile']}{mod:+d}" if w.get("versatile") and not shield else None  # a shield takes a hand
             if two and not mod:
                 two = w["versatile"]
             notes = [p for p in props if p not in ("versatile",)]
@@ -251,8 +296,12 @@ class Catalog:
                 notes.append(f"range {w['range']}")
             if not prof:
                 notes.append("not proficient")
+            ammo = None
+            if n in AMMO:
+                ammo = sum(x["qty"] for x in entries(char) if self.canon(x["item"]) == AMMO[n])
+                notes.append(f"{ammo} {AMMO[n]}{'s' if ammo != 1 else ''} left")
             out.append({"weapon": n, "bonus": bonus, "damage": dmg_expr, "damage_type": w["damage_type"],
-                        "two_handed": two, "notes": notes, "qty": e["qty"]})
+                        "two_handed": two, "notes": notes, "qty": e["qty"], "ammo": ammo})
         return out
 
 
@@ -266,7 +315,8 @@ def entries(char: dict) -> list[dict]:
     out = []
     for e in char.get("inventory") or []:
         if isinstance(e, dict) and "item" in e:
-            out.append({"item": e["item"], "qty": int(e.get("qty", 1)), **({"note": e["note"]} if e.get("note") else {})})
+            out.append({"item": e["item"], "qty": int(e.get("qty", 1)), **({"note": e["note"]} if e.get("note") else {}),
+                        **({"equipped": bool(e["equipped"])} if "equipped" in e else {})})
         else:
             name, qty = parse_item(e)
             out.append({"item": name, "qty": qty})

@@ -30,6 +30,8 @@ Examples
   dm encounter start thursday --name "Warehouse ambush"
   dm encounter add thursday pc brandon --init 17
   dm encounter add thursday template 1:security --count 3
+  dm encounter add thursday party                    # everyone not in yet, rolling initiative
+  dm encounter add thursday creature wolf --count 2   # SRD foes come with their attacks
   dm encounter add thursday npc kaelthorn
   dm encounter add thursday custom Wolf --count 2 --hp 11 --ac 13 --dex 15
   dm encounter next thursday
@@ -290,7 +292,11 @@ def cmd_encounter(args) -> int:
             print(f"  {nid} is down. If they died, record it: dm npc {args.campaign} {nid} dead")
         return 0
     if a == "add":
-        if args.kind == "pc":
+        if args.kind == "party":
+            added = enc.add_party()
+        elif args.kind == "creature":
+            added = enc.add_creature(args.ref, args.count, args.init)
+        elif args.kind == "pc":
             added = [enc.add_pc(args.ref, args.init)]
         elif args.kind == "npc":
             added = [enc.add_npc(args.ref, args.init, args.hp, args.ac)]
@@ -331,6 +337,7 @@ def cmd_attack(args) -> int:
         if not me or me["kind"] != "pc":
             raise ValueError("--weapon works for party members in the encounter")
         a = Characters(_repo(args), args.campaign)._weapon(me["ref"], args.weapon)
+        Characters(_repo(args), args.campaign).spend_ammo(me["ref"], args.weapon)
         bonus = a["bonus"] if bonus is None else bonus
         damage = damage or (a["two_handed"] if args.two_handed and a["two_handed"] else a["damage"])
     if bonus is None or not damage:
@@ -381,6 +388,45 @@ def cmd_money(args) -> int:
     else:
         purse = chars.spend(args.char, cp, args.why)
     print(f"{args.char} {'gets' if args.cmd == 'earn' else 'pays'} {show_cp(cp)}; purse now {show_cp(wallet_cp(purse))}")
+    return 0
+
+
+def cmd_cast(args) -> int:
+    for line in Characters(_repo(args), args.campaign).cast(args.char, " ".join(args.spell), args.slot, args.ritual):
+        print(line)
+    return 0
+
+
+def cmd_rest(args) -> int:
+    from . import levelling as L
+    chars = Characters(_repo(args), args.campaign)
+    out = L.short_rest(chars, args.char, args.dice) if args.kind == "short" else L.long_rest(chars, args.char)
+    print(f"{args.kind} rest: {out}")
+    return 0
+
+
+def cmd_levelup(args) -> int:
+    from . import levelling as L
+    asi = {}
+    for x in args.asi or []:
+        k, _, v = x.partition("=")
+        asi[k.lower()] = int(v or 1)
+    out = L.level_up(Characters(_repo(args), args.campaign), args.char, args.roll, asi, args.subclass,
+                     args.cantrips, args.spells, args.expertise)
+    print(f"now level {out['level']} (+{out['hp_gain']} HP)" + (f"; gains {', '.join(out['features'])}" if out["features"] else ""))
+    return 0
+
+
+def cmd_use(args) -> int:
+    from . import levelling as L
+    out = L.use_feature(Characters(_repo(args), args.campaign), args.char, " ".join(args.feature), -1 if args.undo else 1)
+    print(f"{out['max'] - out['used']} of {out['max']} left")
+    return 0
+
+
+def cmd_deathsave(args) -> int:
+    r, state = Characters(_repo(args), args.campaign).death_save(args.char)
+    print(f"{r} · {state}")
     return 0
 
 
@@ -560,8 +606,8 @@ def build() -> argparse.ArgumentParser:
     en = sub.add_parser("encounter", help="run a fight: start, add, next, show, end")
     en.add_argument("action", choices=["start", "add", "next", "show", "end"])
     en.add_argument("campaign")
-    en.add_argument("kind", nargs="?", choices=["pc", "npc", "template", "custom"], help="for add")
-    en.add_argument("ref", nargs="?", help="character id, NPC id, <scenario>:<template>, or a name")
+    en.add_argument("kind", nargs="?", choices=["party", "pc", "creature", "npc", "template", "custom"], help="for add")
+    en.add_argument("ref", nargs="?", help="character id, creature (wolf, goblin...), NPC id, <scenario>:<template>, or a name")
     en.add_argument("--name", help="encounter name (start)")
     en.add_argument("--init", type=int, help="use this initiative instead of rolling")
     en.add_argument("--count", type=int, default=1)
@@ -569,6 +615,44 @@ def build() -> argparse.ArgumentParser:
     en.add_argument("--ac", type=int)
     en.add_argument("--dex", type=int, default=10, help="DEX score for custom combatants")
     en.set_defaults(fn=cmd_encounter)
+
+    ca = sub.add_parser("cast", help="cast a spell a character knows: spends a slot, rolls attack and damage")
+    ca.add_argument("campaign")
+    ca.add_argument("char")
+    ca.add_argument("spell", nargs="+")
+    ca.add_argument("--slot", type=int, help="slot level (default: the lowest that works)")
+    ca.add_argument("--ritual", action="store_true", help="cast as a ritual, without a slot")
+    ca.set_defaults(fn=cmd_cast)
+
+    rs = sub.add_parser("rest", help="short rest (spend hit dice) or long rest for a character")
+    rs.add_argument("campaign")
+    rs.add_argument("char")
+    rs.add_argument("kind", choices=["short", "long"])
+    rs.add_argument("--dice", type=int, default=0, help="hit dice to spend on a short rest")
+    rs.set_defaults(fn=cmd_rest)
+
+    lu = sub.add_parser("levelup", help="take a character up one level")
+    lu.add_argument("campaign")
+    lu.add_argument("char")
+    lu.add_argument("--roll", action="store_true", help="roll hit points instead of taking the average")
+    lu.add_argument("--asi", nargs="*", help="ability increases, e.g. str=2 or dex=1 con=1")
+    lu.add_argument("--subclass", help="when the level brings one, e.g. 'Champion'")
+    lu.add_argument("--spells", nargs="*", default=[])
+    lu.add_argument("--cantrips", nargs="*", default=[])
+    lu.add_argument("--expertise", nargs="*", default=[])
+    lu.set_defaults(fn=cmd_levelup)
+
+    us = sub.add_parser("use", help="use a limited feature (Rage, Second Wind...)")
+    us.add_argument("campaign")
+    us.add_argument("char")
+    us.add_argument("feature", nargs="+")
+    us.add_argument("--undo", action="store_true")
+    us.set_defaults(fn=cmd_use)
+
+    dsv = sub.add_parser("deathsave", help="roll a death save for a character at 0 HP")
+    dsv.add_argument("campaign")
+    dsv.add_argument("char")
+    dsv.set_defaults(fn=cmd_deathsave)
 
     at = sub.add_parser("attack", help="roll an attack and apply damage on a hit")
     at.add_argument("campaign")

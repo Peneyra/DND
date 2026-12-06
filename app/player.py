@@ -114,7 +114,21 @@ def live_sheet():
     temp = f" (+{hp['temp']} temp)" if hp.get("temp") else ""
     st.markdown(f"### HP {hp['current']}/{hp['max']}{temp} · AC {c['ac']} · Prof +{proficiency_bonus(c['level'])}")
     if hp["current"] == 0:
-        st.error("You're at 0 HP. On your turn, roll a death save.")
+        ds = c.get("death_saves") or {"success": 0, "fail": 0}
+        ticks = "✓" * ds["success"] + "○" * (3 - ds["success"]) + "   " + "✗" * ds["fail"] + "○" * (3 - ds["fail"])
+        if ds["fail"] >= 3:
+            st.error("You have died.")
+        elif ds["success"] >= 3:
+            st.warning(f"You're at 0 HP but stable. {ticks}")
+        else:
+            st.error(f"You're at 0 HP. On your turn, roll a death save.   {ticks}")
+            if st.button("Roll death save", type="primary", key="deathsave", use_container_width=True):
+                try:
+                    r, state = chars.death_save(char_id)
+                    flash("success", f"Death save: {r} · {state}")
+                except Exception as e:
+                    flash("error", str(e))
+                st.rerun()
     if c.get("conditions"):
         st.warning("Conditions: " + ", ".join(c["conditions"]))
 
@@ -124,6 +138,15 @@ def live_initiative():
     enc = Encounter(repo, cid)
     if not enc.active():
         return
+    if not enc.in_fight(char_id):
+        st.info("A fight has started. Roll initiative to join it.")
+        if st.button("Roll initiative", type="primary", key="join-fight", use_container_width=True):
+            try:
+                e = enc.add_pc(char_id)
+                flash("success", f"Initiative {e['init']}")
+            except Exception as err:
+                flash("error", str(err))
+            st.rerun()
     view = enc.public_view()
     st.subheader(f"⚔️ {view['name']} · round {view['round']}")
     me = chars.get(char_id)["name"]
@@ -134,6 +157,10 @@ def live_initiative():
         line = f"{marker}**{r['init']}** {r['name']} · {state}{conds}"
         if r["current"] and r["name"] == me:
             st.success(f"Your turn! {line}")
+            turn_id = f"{view['round']}"
+            if st.session_state.get("seen-turn") != turn_id:
+                st.toast("⚔️ It's your turn!")
+                st.session_state["seen-turn"] = turn_id
         else:
             st.markdown(line)
 
@@ -146,6 +173,10 @@ def live_story():
     posts = Story(repo, cid).entries()
     if not posts:
         return
+    newest_id = posts[-1]["id"]
+    if st.session_state.get("seen-story", newest_id) < newest_id:
+        st.toast("📜 New story from the DM")
+    st.session_state["seen-story"] = newest_id
     st.subheader("📜 Story")
     newest, *older = list(reversed(posts))
     st.info(newest["text"])
@@ -175,29 +206,48 @@ for kind, text in st.session_state.pop("flash", []):
     getattr(st, kind)(text)
 
 live_sheet()
-live_story()
-live_initiative()
+if Encounter(repo, cid).active():  # in a fight, the turn order comes first
+    live_initiative()
+    live_story()
+else:
+    live_story()
+    live_initiative()
 
 # ---------- rolling ----------
 st.subheader("Roll")
 open_session = session.current() is not None
 c = chars.get(char_id)
-options = ([f"{s.title()}" for s in SKILLS] + [f"{a.upper()} save" for a in ABILITIES]
-           + [a.upper() for a in ABILITIES])
-what = st.selectbox("Check or save", options)
 mode = st.radio("Mode", ["normal", "advantage", "disadvantage"], horizontal=True,
                 help="Applies to checks, saves and weapon attacks")
-st.caption(f"Bonus {check_bonus(c, what.lower())[0]:+d}")
-if st.button("Roll check", type="primary", disabled=not open_session, use_container_width=True):
-    try:
-        r, label = chars.check(char_id, what.lower(), {"advantage": "adv", "disadvantage": "dis"}.get(mode))
-        flash("success", f"{label}: {r}")
-    except Exception as e:
-        flash("error", str(e))
-    st.rerun()
+roll_mode = {"advantage": "adv", "disadvantage": "dis"}.get(mode)
+
+
+def roll_button(what: str, label: str, k: str) -> None:
+    bonus = check_bonus(c, what)[0]
+    if st.button(f"{label} {bonus:+d}", key=k, disabled=not open_session):
+        try:
+            r, lbl = chars.check(char_id, what, roll_mode)
+            flash("success", f"{lbl}: {r}")
+        except Exception as e:
+            flash("error", str(e))
+        st.rerun()
+
+
+# one tap to roll: every skill, save and ability with its bonus on the button
+profs = {s.lower() for s in (c.get("proficiencies") or {}).get("skills") or []}
+st.caption("Skills (● proficient)")
+with st.container(horizontal=True, wrap=True, gap="small", key="grid-skills"):
+    for sk in SKILLS:
+        roll_button(sk, ("● " if sk in profs else "") + nice(sk), f"chk-{sk}")
+st.caption("Saving throws and plain ability checks")
+with st.container(horizontal=True, wrap=True, gap="small", key="grid-saves"):
+    for a in ABILITIES:
+        roll_button(f"{a} save", f"{a.upper()} save", f"chk-{a}-save")
+    for a in ABILITIES:
+        roll_button(a, a.upper(), f"chk-{a}")
 st.subheader("Attacks")
 import inventory_ui  # noqa: E402
-inventory_ui.attacks(repo, cid, char_id, "patk", open_session, {"advantage": "adv", "disadvantage": "dis"}.get(mode))
+inventory_ui.attacks(repo, cid, char_id, "patk", open_session, roll_mode)
 with st.form("dice", clear_on_submit=True):
     expr = st.text_input("Other dice", placeholder="1d8+3")
     why = st.text_input("For", placeholder="Shortsword damage")
@@ -224,15 +274,30 @@ with st.expander("Abilities and skills"):
 with st.expander("Inventory"):
     inventory_ui.inventory(repo, cid, char_id, "pinv")
 if c.get("spells"):
-    with st.expander("Spells"):
-        for sp in c["spells"]:
-            st.markdown(f"- {sp}")
-if c.get("notes") or c.get("backstory"):
-    with st.expander("Notes"):
-        if c.get("backstory"):
-            st.write(c["backstory"])
-        for n in c.get("notes") or []:
-            st.markdown(f"- {n}")
+    st.subheader("Spells")
+    import spells_ui  # noqa: E402
+    spells_ui.render(repo, cid, char_id, "psp", open_session)
+import levels_ui  # noqa: E402
+st.subheader("Features")
+levels_ui.features(repo, cid, char_id, "pfeat")
+with st.expander("Hit points, rests and level up"):
+    h = st.container(horizontal=True, vertical_alignment="bottom", key="hp-self")
+    with h:
+        amt = int(st.number_input("Amount", min_value=0, value=0, step=1, key="hp-amt", width=120))
+        if st.button("Heal", key="hp-heal", disabled=amt == 0):
+            chars.adjust_hp(char_id, amt)
+            flash("success", f"Healed {amt}")
+            st.rerun()
+        if st.button("Set temp HP", key="hp-temp", disabled=amt == 0):
+            chars.set_temp_hp(char_id, amt)
+            flash("success", f"Temporary HP {amt}")
+            st.rerun()
+    st.caption("Damage is the DM's to apply.")
+    levels_ui.rests(repo, cid, char_id, "prest")
+    levels_ui.level_up(repo, cid, char_id, "plvl")
+if c.get("backstory"):
+    with st.expander("Backstory"):
+        st.write(c["backstory"])
 
 if st.button("Switch character"):
     st.query_params.clear()

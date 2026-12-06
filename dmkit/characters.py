@@ -115,12 +115,18 @@ class Characters:
         char = self.get(char_id)
         hp = char["hp"]
         hp.setdefault("temp", 0)
+        was_down = hp["current"] == 0
         if delta < 0:
             absorbed = min(hp["temp"], -delta)
             hp["temp"] -= absorbed
             hp["current"] = max(0, hp["current"] + delta + absorbed)
+            if was_down and delta + absorbed < 0:  # hit while down: a failed death save
+                ds = char.setdefault("death_saves", {"success": 0, "fail": 0})
+                ds["fail"] = min(3, ds["fail"] + 1)
         else:
             hp["current"] = min(hp["max"], hp["current"] + delta)
+            if hp["current"] > 0:
+                char.pop("death_saves", None)  # back on their feet
         self.save(char)
         session = Session(self.repo, self.cid)
         if session.current() is not None:  # HP can change between sessions too, e.g. a long rest
@@ -144,9 +150,22 @@ class Characters:
                 return a
         raise ValueError(f"{self.get(char_id)['name']} isn't carrying a {weapon}")
 
+    def spend_ammo(self, char_id: str, weapon: str) -> int | None:
+        """Use one arrow, bolt, bullet or needle for a ranged weapon. Returns what's left (None: no ammo needed)."""
+        from .equipment import AMMO
+        name = self._catalog().canon(weapon)
+        if name not in AMMO:
+            return None
+        a = self._weapon(char_id, name)
+        if not a["ammo"]:
+            raise ValueError(f"{self.get(char_id)['name']} is out of {AMMO[name]}s")
+        self.take(char_id, AMMO[name], 1)
+        return a["ammo"] - 1
+
     def attack_roll(self, char_id: str, weapon: str, mode: str | None = None):
-        """Roll to hit with a carried weapon. mode: 'adv', 'dis', or None."""
+        """Roll to hit with a carried weapon (uses one piece of ammunition). mode: 'adv', 'dis', or None."""
         a = self._weapon(char_id, weapon)
+        self.spend_ammo(char_id, weapon)
         expr = f"d20{a['bonus']:+d}" + (f" {mode}" if mode else "")
         return Session(self.repo, self.cid).roll(expr, who=self.get(char_id)["name"], reason=f"{a['weapon']} attack")
 
@@ -244,7 +263,175 @@ class Characters:
         """Armor class from the armor and shield carried now (after buying or losing armor)."""
         char = self.get(char_id)
         from .equipment import entries
-        char["ac"] = self._catalog().armor_class(entries(char), char["abilities"], char.get("class"))
+        unarmored = 13 if char.get("subclass") == "Draconic Bloodline" else None
+        char["ac"] = self._catalog().armor_class(entries(char), char["abilities"], char.get("class"), unarmored)
         self.save(char)
         self._log({"type": "ac", "character": char_id, "ac": char["ac"]})
         return char["ac"]
+
+    # ---------- death saves (UX review) ----------
+    def death_save(self, char_id: str):
+        """Roll a death save at 0 HP: 10+ succeeds, a 1 counts twice, a 20 brings them back with 1 HP."""
+        char = self.get(char_id)
+        if char["hp"]["current"] > 0:
+            raise ValueError(f"{char['name']} isn't at 0 HP")
+        ds = char.get("death_saves") or {"success": 0, "fail": 0}
+        if ds["success"] >= 3 or ds["fail"] >= 3:
+            raise ValueError(f"{char['name']} is already {'stable' if ds['success'] >= 3 else 'dead'}")
+        r = Session(self.repo, self.cid).roll("d20", who=char["name"], reason="death save")
+        n = r.kept[0][0]
+        if n == 20:
+            self.adjust_hp(char_id, 1)
+            return r, "back up with 1 HP"
+        ds["fail" if n < 10 else "success"] += 2 if n == 1 else 1
+        ds["fail"], ds["success"] = min(3, ds["fail"]), min(3, ds["success"])
+        char = self.get(char_id)
+        char["death_saves"] = ds
+        self.save(char)
+        state = "dead" if ds["fail"] >= 3 else "stable" if ds["success"] >= 3 else f"{ds['success']} saved, {ds['fail']} failed"
+        self._log({"type": "death_save", "character": char_id, "roll": n, "success": ds["success"], "fail": ds["fail"]})
+        return r, state
+
+    # ---------- spells (UX review) ----------
+    def slots(self, char_id: str) -> dict[int, tuple[int, int]]:
+        """{slot level: (total, used)}."""
+        from .spells import slot_totals
+        c = self.get(char_id)
+        used = {int(k): v for k, v in (c.get("slots_used") or {}).items()}
+        return {lv: (n, min(n, used.get(lv, 0))) for lv, n in slot_totals(c.get("class"), c.get("level", 1)).items()}
+
+    def use_slot(self, char_id: str, level: int, delta: int = 1) -> dict:
+        """Spend (delta 1) or get back (delta -1) a spell slot."""
+        totals = self.slots(char_id)
+        if level not in totals:
+            raise ValueError(f"no level {level} spell slots")
+        total, used = totals[level]
+        if delta > 0 and used >= total:
+            raise ValueError(f"no level {level} slots left")
+        c = self.get(char_id)
+        su = {str(k): v for k, v in (c.get("slots_used") or {}).items()}
+        su[str(level)] = max(0, min(total, used + delta))
+        c["slots_used"] = {k: v for k, v in su.items() if v}
+        self.save(c)
+        self._log({"type": "slot", "character": char_id, "level": level, "delta": delta})
+        return c["slots_used"]
+
+    def cast(self, char_id: str, name: str, slot: int | None = None, ritual: bool = False) -> list[str]:
+        """Cast a known spell: spends a slot (not for cantrips or rituals), rolls the attack,
+        damage or healing, and notes concentration. Returns lines describing what happened."""
+        from .spells import casting_numbers, cantrip_dice, clean_name, spell
+        c = self.get(char_id)
+        known = {clean_name(s).lower(): s for s in c.get("spells") or []}
+        if clean_name(name).lower() not in known:
+            raise ValueError(f"{c['name']} doesn't know {name}")
+        sp = spell(self.repo.paths.root, name)
+        if sp is None:
+            raise ValueError(f"no details for {name} yet")
+        nums = casting_numbers(c) or {"mod": 0, "dc": 10, "attack": 2}
+        lines = []
+        if sp["level"] > 0 and not ritual:
+            lvl = slot or min((lv for lv, (t, u) in self.slots(char_id).items() if lv >= sp["level"] and u < t),
+                              default=None)
+            if lvl is None:
+                raise ValueError(f"no spell slots left for {sp['name']}")
+            if lvl < sp["level"]:
+                raise ValueError(f"{sp['name']} needs a level {sp['level']} slot or higher")
+            self.use_slot(char_id, lvl)
+            lines.append(f"used a level {lvl} slot")
+        elif ritual and not sp.get("ritual"):
+            raise ValueError(f"{sp['name']} isn't a ritual")
+        session = Session(self.repo, self.cid)
+        who = c["name"]
+        if sp.get("attack"):
+            r = session.roll(f"d20{nums['attack']:+d}", who=who, reason=f"{sp['name']} spell attack")
+            lines.append(f"spell attack {r}")
+        if sp.get("save"):
+            lines.append(f"targets make a {sp['save'].upper()} save against DC {nums['dc']}")
+        dmg = sp.get("damage")
+        if dmg and dmg not in ("0", "5") and "x(" not in dmg:
+            expr = cantrip_dice(dmg, c.get("level", 1)) if sp["level"] == 0 else dmg
+            d = session.roll(expr, who=who, reason=f"{sp['name']} damage")
+            lines.append(f"damage {d} {sp.get('damage_type', '')}".rstrip())
+        elif dmg and "x(" in dmg:  # magic missile: three darts
+            for i in range(3):
+                d = session.roll("1d4+1", who=who, reason=f"{sp['name']} dart {i + 1}")
+                lines.append(f"dart {i + 1}: {d.total}")
+        if sp.get("heal"):
+            expr = sp["heal"] + (f"{nums['mod']:+d}" if "+" not in sp["heal"] else "")
+            h = session.roll(expr, who=who, reason=f"{sp['name']} healing")
+            lines.append(f"heals {h}")
+        if sp.get("concentration"):
+            prev = c.get("concentrating")
+            c = self.get(char_id)
+            c["concentrating"] = sp["name"]
+            self.save(c)
+            lines.append("concentrating" + (f" (ends {prev})" if prev and prev != sp["name"] else ""))
+        self._log({"type": "cast", "character": char_id, "spell": sp["name"], "slot": slot})
+        return lines or ["cast"]
+
+    def end_concentration(self, char_id: str) -> None:
+        c = self.get(char_id)
+        c.pop("concentrating", None)
+        self.save(c)
+
+    # ---------- equipped gear and hit points from the console (UX review) ----------
+    def equip(self, char_id: str, item: str, on: bool = True) -> int:
+        """Put on or take off armor, a shield or a weapon. Wearing armor takes off other armor. Returns AC."""
+        from .equipment import entries
+        cat = self._catalog()
+        name = cat.canon(item)
+        c = self.get(char_id)
+        inv = entries(c)
+        if not any(e["item"] == name for e in inv):
+            raise ValueError(f"{c['name']} has no {name}")
+        is_body_armor = cat.kind(name) == "armor" and name != "shield"
+        for e in inv:
+            if e["item"] == name:
+                e["equipped"] = on
+            elif on and is_body_armor and cat.kind(e["item"]) == "armor" and e["item"] != "shield":
+                e["equipped"] = False
+            elif "equipped" not in e and cat.kind(e["item"]) in ("weapon", "armor"):
+                e["equipped"] = True  # older sheets: everything counted as worn before
+        c["inventory"] = inv
+        self.save(c)
+        self._log({"type": "equip", "character": char_id, "item": name, "on": on})
+        return self.recalc_ac(char_id)
+
+    def set_temp_hp(self, char_id: str, amount: int) -> dict:
+        """Temporary hit points don't stack: keep the higher."""
+        c = self.get(char_id)
+        c["hp"]["temp"] = max(int(c["hp"].get("temp", 0)), int(amount))
+        self.save(c)
+        self._log({"type": "temp_hp", "character": char_id, "temp": c["hp"]["temp"]})
+        return c["hp"]
+
+    # ---------- housekeeping (UX review) ----------
+    def edit(self, char_id: str, name: str | None = None, player: str | None = None, backstory: str | None = None) -> dict:
+        c = self.get(char_id)
+        if name:
+            c["name"] = name.strip()
+        if player:
+            c["player"] = player.strip()
+        if backstory is not None:
+            c["backstory"] = backstory
+        self.save(c)
+        return c
+
+    def retire(self, char_id: str, on: bool = True) -> None:
+        """Take a character out of the party without deleting them."""
+        camp = self.repo.campaign(self.cid)
+        party = [p for p in camp.get("party") or [] if p != char_id]
+        if not on:
+            party.append(char_id)
+        camp["party"] = party
+        self.repo.save_campaign(camp)
+
+    def delete(self, char_id: str) -> None:
+        self.get(char_id)
+        (self.dir / f"{char_id}.yaml").unlink()
+        self.retire(char_id)
+
+
+def passive(char: dict, skill: str) -> int:
+    """Passive score: 10 + the skill's check bonus."""
+    return 10 + check_bonus(char, skill)[0]

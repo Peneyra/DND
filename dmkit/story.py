@@ -12,7 +12,7 @@ from .data import Repo
 from .locking import file_lock
 from .session import Session, SessionError
 
-PARTS = ("events", "results")
+PARTS = ("read_aloud", "events", "results")
 
 
 def _flatten(value) -> list[str]:
@@ -41,6 +41,8 @@ def task_paragraphs(task: dict, part: str) -> list[str]:
     """The paragraphs of a task's events or results, exactly as written in the scenario."""
     if part not in PARTS:
         raise ValueError(f"part must be one of {PARTS}")
+    if part == "read_aloud":  # text written for players; push this instead of DM notes when a task has it
+        return _flatten(task.get("read_aloud"))
     if part == "events":
         return _flatten(task.get("events"))
     return _flatten((task.get("completionInstructions") or {}).get("results"))

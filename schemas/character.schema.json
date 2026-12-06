@@ -195,6 +195,9 @@
               },
               "note": {
                 "type": "string"
+              },
+              "equipped": {
+                "type": "boolean"
               }
             }
           }
@@ -245,6 +248,67 @@
     "build": {
       "type": "object",
       "description": "How the character was built (method, base scores)"
+    },
+    "features": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "uses": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "death_saves": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "integer"
+        },
+        "fail": {
+          "type": "integer"
+        }
+      }
+    },
+    "slots_used": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "concentrating": {
+      "type": "string"
+    },
+    "feature_uses": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "hit_dice_used": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "levels": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
     }
   },
   "$defs": {
