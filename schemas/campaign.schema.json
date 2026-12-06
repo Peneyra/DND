@@ -112,6 +112,13 @@
     },
     "archived": {
       "type": "boolean"
+    },
+    "dm_mode": {
+      "enum": [
+        "ai",
+        "human"
+      ],
+      "description": "Who runs the game: ai (Claude, through the agent endpoint) or human (the DM view). Missing means human"
     }
   }
 }
