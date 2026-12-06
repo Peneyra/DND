@@ -51,9 +51,9 @@ def act(fn, *args, ok: str | None = None, **kwargs):
     return result
 
 
-def show_flash() -> None:
+def show_flash(box) -> None:
     for kind, text in st.session_state.pop("flash", []):
-        getattr(st, kind)(text)
+        getattr(box, kind)(text)
 
 
 def check_options() -> list[str]:
@@ -108,7 +108,10 @@ with st.sidebar:
                 act(lambda: str(session.roll(expr, who or None, why or None)), ok="🎲 {result}")
 
 st.title("DM view")
-show_flash()
+# Messages go in one container that is always drawn, so the tabs below never move.
+# If they moved, Streamlit would treat them as new and snap back to the first tab.
+top = st.container()
+show_flash(top)
 if not cid:
     st.stop()
 
@@ -116,7 +119,7 @@ camp = repo.campaign(cid)
 session = Session(repo, cid)
 open_session = session.current() is not None
 if not open_session:
-    st.warning("No session open. Start one in the sidebar to roll, run scenarios, or fight.")
+    top.warning("No session open. Start one in the sidebar to roll, run scenarios, or fight.")
 
 story = Story(repo, cid)
 tab_story, tab_scen, tab_combat, tab_party, tab_npcs, tab_log = st.tabs(
