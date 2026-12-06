@@ -49,7 +49,9 @@ def render(repo, cid: str, key: str = "build", fixed_player: str | None = None) 
     r3 = st.columns(2)
     bg = r3[0].selectbox("Background", list(rules.backgrounds), key=k("bg"), format_func=str.title)
     alignment = r3[1].selectbox("Alignment", ALIGNMENTS, index=4, key=k("align"))
-    with st.expander(f"About {race.title()}, {cls.title()} and {bg.title()}"):
+    # A toggle, not an expander: the builder itself sits inside an expander on the player
+    # view, and older Streamlit versions don't allow an expander inside an expander.
+    if st.toggle(f"About {race.title()}, {cls.title()} and {bg.title()}", key=k("about")):
         for label, data in (("Race", rules.races[race]), ("Class", rules.classes[cls]),
                             ("Background", rules.backgrounds[bg])):
             desc = data.get("description")
