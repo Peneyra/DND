@@ -2,61 +2,230 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Player character (belongs to one campaign, never canon)",
   "type": "object",
-  "required": ["id", "name", "player", "class", "level", "race", "abilities", "hp", "ac"],
+  "required": [
+    "id",
+    "name",
+    "player",
+    "class",
+    "level",
+    "race",
+    "abilities",
+    "hp",
+    "ac"
+  ],
   "properties": {
-    "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
-    "name": {"type": "string"},
-    "player": {"type": "string", "description": "Real person playing this character"},
-    "class": {"type": "string"},
-    "subclass": {"type": "string"},
-    "level": {"type": "integer", "minimum": 1, "maximum": 20},
-    "xp": {"type": "integer", "minimum": 0},
-    "race": {"type": "string"},
-    "background": {"type": "string"},
-    "alignment": {"type": "string"},
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "name": {
+      "type": "string"
+    },
+    "player": {
+      "type": "string",
+      "description": "Real person playing this character"
+    },
+    "class": {
+      "type": "string"
+    },
+    "subclass": {
+      "type": "string"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "xp": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "race": {
+      "type": "string"
+    },
+    "background": {
+      "type": "string"
+    },
+    "alignment": {
+      "type": "string"
+    },
     "abilities": {
       "type": "object",
-      "required": ["str", "dex", "con", "int", "wis", "cha"],
+      "required": [
+        "str",
+        "dex",
+        "con",
+        "int",
+        "wis",
+        "cha"
+      ],
       "properties": {
-        "str": {"$ref": "#/$defs/score"}, "dex": {"$ref": "#/$defs/score"}, "con": {"$ref": "#/$defs/score"},
-        "int": {"$ref": "#/$defs/score"}, "wis": {"$ref": "#/$defs/score"}, "cha": {"$ref": "#/$defs/score"}
+        "str": {
+          "$ref": "#/$defs/score"
+        },
+        "dex": {
+          "$ref": "#/$defs/score"
+        },
+        "con": {
+          "$ref": "#/$defs/score"
+        },
+        "int": {
+          "$ref": "#/$defs/score"
+        },
+        "wis": {
+          "$ref": "#/$defs/score"
+        },
+        "cha": {
+          "$ref": "#/$defs/score"
+        }
       },
       "additionalProperties": false
     },
     "hp": {
       "type": "object",
-      "required": ["max", "current"],
+      "required": [
+        "max",
+        "current"
+      ],
       "properties": {
-        "max": {"type": "integer", "minimum": 1},
-        "current": {"type": "integer"},
-        "temp": {"type": "integer", "minimum": 0}
+        "max": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "current": {
+          "type": "integer"
+        },
+        "temp": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
-    "ac": {"type": "integer", "minimum": 0},
-    "speed": {"type": "integer", "minimum": 0},
+    "ac": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "speed": {
+      "type": "integer",
+      "minimum": 0
+    },
     "proficiencies": {
       "type": "object",
       "properties": {
-        "saves": {"type": "array", "items": {"enum": ["str", "dex", "con", "int", "wis", "cha"]}},
-        "skills": {"type": "array", "items": {"type": "string"}},
-        "expertise": {"type": "array", "items": {"type": "string"}},
-        "armor": {"type": "array", "items": {"type": "string"}},
-        "weapons": {"type": "array", "items": {"type": "string"}},
-        "tools": {"type": "array", "items": {"type": "string"}},
-        "languages": {"type": "array", "items": {"type": "string"}}
+        "saves": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha"
+            ]
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expertise": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "armor": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "weapons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
-    "equipment": {"type": "object", "additionalProperties": {"type": "string"}},
-    "inventory": {"type": "array", "items": {"type": "string"}},
+    "equipment": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "inventory": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "money": {
       "type": "object",
-      "properties": {"cp": {"type": "integer"}, "sp": {"type": "integer"}, "ep": {"type": "integer"},
-                     "gp": {"type": "integer"}, "pp": {"type": "integer"}}
+      "properties": {
+        "cp": {
+          "type": "integer"
+        },
+        "sp": {
+          "type": "integer"
+        },
+        "ep": {
+          "type": "integer"
+        },
+        "gp": {
+          "type": "integer"
+        },
+        "pp": {
+          "type": "integer"
+        }
+      }
     },
-    "spells": {"type": "array", "items": {"type": "string"}},
-    "conditions": {"type": "array", "items": {"type": "string"}},
-    "backstory": {"type": "string"},
-    "notes": {"type": "array", "items": {"type": "string"}}
+    "spells": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "backstory": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "build": {
+      "type": "object",
+      "description": "How the character was built (method, base scores)"
+    }
   },
-  "$defs": {"score": {"type": "integer", "minimum": 1, "maximum": 30}}
+  "$defs": {
+    "score": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
+    }
+  }
 }

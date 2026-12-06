@@ -83,6 +83,14 @@ class Characters:
             camp["party"] = party
             self.repo.save_campaign(camp)
 
+    def add(self, sheet: dict) -> dict:
+        """Save a finished sheet (e.g. from the builder) and add it to the party."""
+        if (self.dir / f"{sheet['id']}.yaml").exists():
+            raise RuntimeError(f"character '{sheet['id']}' already exists in campaign '{self.cid}'")
+        self.save(sheet)
+        self.add_to_party(sheet["id"])
+        return sheet
+
     def new(self, char_id: str, name: str, player: str, cls: str, race: str, abilities: dict,
             hp_max: int, ac: int, level: int = 1) -> dict:
         if (self.dir / f"{char_id}.yaml").exists():

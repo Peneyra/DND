@@ -1945,12 +1945,14 @@ wizard:
   proficiencies:
     skills:
     - - Arcana
-      - History Insight
+      - History
+      - Insight
       - Investigation
       - Medicine
       - Religion
     - - Arcana
-      - History Insight
+      - History
+      - Insight
       - Investigation
       - Medicine
       - Religion

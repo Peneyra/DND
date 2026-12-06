@@ -95,6 +95,20 @@
         "null"
       ],
       "description": "Open session number, managed by dm session start/end"
+    },
+    "rules": {
+      "type": "object",
+      "properties": {
+        "ability_method": {
+          "enum": [
+            "house-72",
+            "point-buy",
+            "standard-array",
+            "rolled"
+          ]
+        }
+      },
+      "description": "Table rules for this campaign"
     }
   }
 }

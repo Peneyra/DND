@@ -15,6 +15,7 @@ import streamlit as st
 
 ROOT = Path(os.environ.get("DM_ROOT") or Path(__file__).resolve().parent.parent)
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from dmkit import scenario as scen  # noqa: E402
 from dmkit.characters import ABILITIES, SKILLS, Characters, check_bonus, modifier, proficiency_bonus  # noqa: E402
@@ -325,7 +326,24 @@ with tab_party:
             amt = p4.number_input("HP ±", value=0, step=1, key=f"hpd-{char_id}")
             if p4.button("Apply", key=f"hpa-{char_id}", disabled=amt == 0):
                 act(chars.adjust_hp, char_id, int(amt), ok=f"{c['name']} HP {'+' if amt > 0 else ''}{int(amt)}")
-    with st.expander("Add character"):
+    st.markdown("**Add a character**")
+    rules_now = camp.get("rules") or {}
+    from dmkit.builder import METHODS
+    methods = list(METHODS)
+    cur_m = rules_now.get("ability_method", "house-72")
+    new_m = st.selectbox("Ability score method for this campaign", methods, index=methods.index(cur_m),
+                         format_func=lambda m: f"{m}: {METHODS[m]}", key="ability-method")
+    if new_m != cur_m:
+        def _set_method():
+            c = repo.campaign(cid)
+            c.setdefault("rules", {})["ability_method"] = new_m
+            repo.save_campaign(c)
+        act(_set_method, ok=f"Ability scores now use {new_m}")
+    t_build, t_quick = st.tabs(["Build from the Player's Handbook", "Quick add"])
+    with t_build:
+        import builder_ui
+        builder_ui.render(repo, cid, key="dmbuild")
+    with t_quick:
         with st.form("newchar"):
             a1, a2 = st.columns(2)
             nid = a1.text_input("ID", placeholder="brandon")

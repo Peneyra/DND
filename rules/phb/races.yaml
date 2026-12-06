@@ -187,9 +187,9 @@ dwarf (hill):
     - common
     - dwarvish
     tools:
-    - smith's tools
-    - brewer's supplies
-    - mason's tools
+    - - smith's tools
+      - brewer's supplies
+      - mason's tools
     weapons:
     - battleaxes
     - handaxes
@@ -301,9 +301,9 @@ dwarf (mountain):
     - common
     - dwarvish
     tools:
-    - smith's tools
-    - brewer's supplies
-    - mason's tools
+    - - smith's tools
+      - brewer's supplies
+      - mason's tools
     weapons:
     - battleaxes
     - handaxes
@@ -793,6 +793,10 @@ gnome (rock):
     gnome cunning: You have advantage on all Intelligence, Wisdom, and  Charisma saving
       throws against magic.
 half-elf:
+  ability choices:
+    count: 2
+    amount: 1
+    exclude: [cha]
   abilities:
     cha: 2
     con: 0
@@ -858,7 +862,7 @@ half-elf:
       - Performance
       - Persuasion
       - Religion
-      - Slight of Hand
+      - Sleight of Hand
       - Stealth
       - Survival
     - - Acrobatics
@@ -876,7 +880,7 @@ half-elf:
       - Performance
       - Persuasion
       - Religion
-      - Slight of Hand
+      - Sleight of Hand
       - Stealth
       - Survival
   size: Half-elves are about the same size as humans, ranging from  5 to 6 feet tall.
