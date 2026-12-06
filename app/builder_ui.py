@@ -81,15 +81,27 @@ def render(repo, cid: str, key: str = "build", fixed_player: str | None = None) 
     choices = [c for c in rules.choices(race, cls, bg, scores) if c.kind != "ability"]
     if choices:
         st.markdown("**Choices**")
-    for ch in choices:
-        fmt = (lambda o: str(o).title()) if ch.kind == "skill" else str
+
+    def gear_fmt(o):
+        about = rules.catalog.describe(o)
+        return f"{str(o).title()} · {about}" if about else str(o)
+
+    def ask(ch, wkey):
+        fmt = (lambda o: str(o).title()) if ch.kind == "skill" else gear_fmt if ch.kind in ("gear", "equipment") else str
         if ch.count == 1:
-            v = st.selectbox(ch.label, [None] + list(ch.options), key=k(f"{sig}-{ch.id}"),
+            v = st.selectbox(ch.label, [None] + list(ch.options), key=wkey,
                              format_func=lambda o, fmt=fmt: "Choose one" if o is None else fmt(o))
             picks[ch.id] = [v] if v is not None else []
         else:
             picks[ch.id] = st.multiselect(f"{ch.label} (pick {ch.count})", ch.options, max_selections=ch.count,
-                                          key=k(f"{sig}-{ch.id}-{ch.count}"), format_func=fmt)
+                                          key=f"{wkey}-{ch.count}", format_func=fmt)
+
+    for ch in choices:
+        ask(ch, k(f"{sig}-{ch.id}"))
+        # "martial weapon and shield" and the like open a second pick right below
+        if ch.kind == "equipment" and picks[ch.id]:
+            for sub in rules.subchoices(ch, picks[ch.id][0]):
+                ask(sub, k(f"{sig}-{sub.id}-{slug(picks[ch.id][0])}"))
 
     spec = {"name": name, "player": player, "race": race, "class": cls, "background": bg,
             "alignment": alignment, "method": method, "base": base, "picks": picks,

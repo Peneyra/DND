@@ -18,12 +18,15 @@ def auto_picks(race, cls, bg, base=BASE72):
         if ch.kind == "ability":
             bonus = ch.options[:ch.count]
     scores = RULES.final_scores(race, base, bonus)
-    for ch in RULES.choices(race, cls, bg, scores):
-        opts = [o for o in ch.options if not (ch.kind == "skill" and o in taken)]
-        picks[ch.id] = opts[:ch.count]
-        if ch.kind == "skill":
-            taken.update(picks[ch.id])
-    return picks
+    while True:  # picking generic gear opens more choices, so go until nothing new appears
+        fresh = [ch for ch in RULES.choices(race, cls, bg, scores, picks) if ch.id not in picks]
+        if not fresh:
+            return picks
+        for ch in fresh:
+            opts = [o for o in ch.options if not (ch.kind == "skill" and o in taken)]
+            picks[ch.id] = opts[:ch.count]
+            if ch.kind == "skill":
+                taken.update(picks[ch.id])
 
 
 def spec(race, cls, bg, **kw):

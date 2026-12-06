@@ -6,6 +6,8 @@ Data conventions (from the original app's YAML):
   are one choice with a count (a rogue's four skill slots = pick four)
 - "any" in languages means "pick a language"
 - {name: n} in equipment is n of that item; {gp: 15} is money
+- generic gear ("any simple weapon", "martial weapon and shield", "musical instrument (one
+  of your choice)") becomes a pick from rules/phb/equipment.yaml; packs are unpacked
 
 Usage: rules = Rules(repo.paths.root); choices = rules.choices(race, cls, background);
        sheet = rules.build(spec)  # raises BuildError listing every problem
@@ -19,7 +21,7 @@ from pathlib import Path
 import yaml
 
 from .characters import ABILITIES, SKILLS, modifier, proficiency_bonus
-from .combat import estimate_ac
+from .equipment import Catalog
 
 LANGUAGES = ["Common", "Dwarvish", "Elvish", "Giant", "Gnomish", "Goblin", "Halfling", "Orc", "Abyssal",
              "Celestial", "Draconic", "Deep Speech", "Infernal", "Primordial", "Sylvan", "Undercommon"]
@@ -60,8 +62,8 @@ class Plan:
     granted_skills: list[str] = field(default_factory=list)
     granted_languages: list[str] = field(default_factory=list)
     granted_tools: list[str] = field(default_factory=list)
-    granted_items: list[str] = field(default_factory=list)
-    class_items: list[str] = field(default_factory=list)  # only class gear counts toward armor
+    granted_items: list[tuple[str, int]] = field(default_factory=list)
+    class_items: list[tuple[str, int]] = field(default_factory=list)  # only class gear counts toward armor
     granted_spells: list[str] = field(default_factory=list)
     money: dict = field(default_factory=dict)
     choices: list[Choice] = field(default_factory=list)
@@ -111,6 +113,7 @@ class Rules:
         self.races = yaml.safe_load((base / "races.yaml").read_text(encoding="utf-8"))
         self.classes = yaml.safe_load((base / "classes.yaml").read_text(encoding="utf-8"))
         self.backgrounds = yaml.safe_load((base / "backgrounds.yaml").read_text(encoding="utf-8"))
+        self.catalog = Catalog(root)
 
     def _get(self, table: dict, key: str, what: str) -> dict:
         if key not in table:
@@ -177,9 +180,13 @@ class Rules:
                     for k, v in e.items():
                         p.money[k] = p.money.get(k, 0) + v
                 else:
-                    p.granted_items.append(item_text(e))
+                    fixed, slots = self.catalog.expand(e)
+                    p.granted_items += fixed
                     if src == "class":
-                        p.class_items.append(item_text(e))
+                        p.class_items += fixed
+                    for j, sl in enumerate(slots, 1):
+                        p.choices.append(Choice(f"{src}-equip-{i}-{j}", f"{data['name'].title()} {sl.label.lower()}",
+                                                sl.options, 1, "gear", src))
 
         # spells: class cantrips and level 1 spells; race spells are granted or a cantrip pick
         book = (c.get("proficiencies") or {}).get("spells") or {}
@@ -219,9 +226,27 @@ class Rules:
         n = sum(v if k == "any" else v * modifier(abilities[k]) for k, v in formula.items())
         return max(1, n)
 
-    def choices(self, race: str, cls: str, background: str, abilities: dict | None = None) -> list[Choice]:
-        """All choices to make, including level 1 spells (their count depends on ability scores)."""
-        out = list(self.plan(race, cls, background).choices)
+    def subchoices(self, ch: Choice, picked: str) -> list[Choice]:
+        """Picks inside a picked equipment option, e.g. which weapon in "martial weapon and shield"."""
+        if ch.kind != "equipment":
+            return []
+        _, slots = self.catalog.expand(picked)
+        return [Choice(f"{ch.id}-{j}", f"{ch.label}: {sl.label.lower()}", sl.options, 1, "gear", ch.source)
+                for j, sl in enumerate(slots, 1)]
+
+    def choices(self, race: str, cls: str, background: str, abilities: dict | None = None,
+                picks: dict | None = None) -> list[Choice]:
+        """All choices to make, including level 1 spells (their count depends on ability scores).
+
+        Picking a generic equipment option ("martial weapon and shield") adds the choices
+        inside it right after it, so pass the picks made so far.
+        """
+        out = []
+        for ch in self.plan(race, cls, background).choices:
+            out.append(ch)
+            got = (picks or {}).get(ch.id)
+            if got:
+                out += self.subchoices(ch, got[0] if isinstance(got, (list, tuple)) else got)
         c = self.classes[cls]
         book = (c.get("proficiencies") or {}).get("spells") or {}
         level1 = book.get(1) or book.get("1")
@@ -256,7 +281,7 @@ class Rules:
 
         bonus = picks.get("ability-bonus", [])
         scores = self.final_scores(race, base, bonus) if not problems else {a: 10 for a in ABILITIES}
-        all_choices = self.choices(race, cls, bg, scores)
+        all_choices = self.choices(race, cls, bg, scores, picks)
         known = {ch.id for ch in all_choices}
         for k in picks:
             if k not in known:
@@ -286,11 +311,15 @@ class Rules:
             return [x for ch in all_choices if ch.kind == kind for x in picks.get(ch.id, [])]
 
         r, c, b = self.races[race], self.classes[cls], self.backgrounds[bg]
-        items = plan.granted_items + picked("equipment")
-        class_picks = [x for ch in all_choices if ch.kind == "equipment" and ch.source == "class"
-                       for x in picks.get(ch.id, [])]
-        gear_text = " ".join(plan.class_items + class_picks).lower()
-        ac = estimate_ac({"gear": gear_text}, scores, cls)
+        items, class_items = list(plan.granted_items), list(plan.class_items)
+        for ch in all_choices:
+            for x in picks.get(ch.id, []):
+                got = self.catalog.expand(x)[0] if ch.kind == "equipment" else [(x, 1)] if ch.kind == "gear" else []
+                items += got
+                if ch.source == "class":
+                    class_items += got
+        ac = self.catalog.armor_class([{"item": n} for n, _ in class_items], scores, cls)
+        inventory = self.catalog.unpack(items)
         hp = sum(v if k == "any" else v * modifier(scores[k]) for k, v in c["hit points"].items())
         speed = int((re.search(r"(\d+) feet", str(r.get("speed", ""))) or [0, 30])[1])
         traits = ([f"{r['name'].title()}: {t}" for t in (r.get("traits") or {})]
@@ -314,7 +343,7 @@ class Rules:
                 "tools": plan.granted_tools + picked("tool"),
                 "languages": plan.granted_languages + picked("language"),
             },
-            "inventory": items, "money": {k: plan.money.get(k, 0) for k in MONEY},
+            "inventory": inventory, "money": {k: plan.money.get(k, 0) for k in MONEY},
             "spells": picked("cantrip") + picked("spell") + plan.granted_spells,
             "conditions": [], "notes": traits,
             "build": {"method": method, "base": {a: base[a] for a in ABILITIES},

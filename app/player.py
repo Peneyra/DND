@@ -1,9 +1,10 @@
 """Player view: a phone-sized page for one character.
 
 Served on the home network by `dm app --players`. Players see their own sheet, the
-story the DM has posted, the public side of the initiative order, and the party's rolls. They can roll checks,
-saves and dice for their own character. They can't see scenarios, the DM's rolls,
-monster hit points or unrevealed NPC names, and they can't change anything else.
+story the DM has posted, the public side of the initiative order, and the party's rolls.
+They can roll checks, saves, weapon attacks, damage and dice for their own character, and
+manage their own inventory and coins. They can't see scenarios, the DM's rolls, monster
+hit points or unrevealed NPC names, and they can't change anything else.
 """
 from __future__ import annotations
 
@@ -177,7 +178,8 @@ c = chars.get(char_id)
 options = ([f"{s.title()}" for s in SKILLS] + [f"{a.upper()} save" for a in ABILITIES]
            + [a.upper() for a in ABILITIES])
 what = st.selectbox("Check or save", options)
-mode = st.radio("Mode", ["normal", "advantage", "disadvantage"], horizontal=True)
+mode = st.radio("Mode", ["normal", "advantage", "disadvantage"], horizontal=True,
+                help="Applies to checks, saves and weapon attacks")
 st.caption(f"Bonus {check_bonus(c, what.lower())[0]:+d}")
 if st.button("Roll check", type="primary", disabled=not open_session, use_container_width=True):
     try:
@@ -186,6 +188,9 @@ if st.button("Roll check", type="primary", disabled=not open_session, use_contai
     except Exception as e:
         flash("error", str(e))
     st.rerun()
+st.subheader("Attacks")
+import inventory_ui  # noqa: E402
+inventory_ui.attacks(repo, cid, char_id, "patk", open_session, {"advantage": "adv", "disadvantage": "dis"}.get(mode))
 with st.form("dice", clear_on_submit=True):
     expr = st.text_input("Other dice", placeholder="1d8+3")
     why = st.text_input("For", placeholder="Shortsword damage")
@@ -209,12 +214,8 @@ with st.expander("Abilities and skills"):
     saves = set((c.get("proficiencies") or {}).get("saves") or [])
     st.markdown("**Saves** " + "   ".join(f"{'●' if a in saves else '○'} {a.upper()} {check_bonus(c, a + ' save')[0]:+d}"
                                        for a in ABILITIES))
-if c.get("inventory") or c.get("money"):
-    with st.expander("Inventory"):
-        for item in c.get("inventory") or []:
-            st.markdown(f"- {item}")
-        if c.get("money"):
-            st.caption("   ".join(f"{v} {k}" for k, v in c["money"].items() if v))
+with st.expander("Inventory"):
+    inventory_ui.inventory(repo, cid, char_id, "pinv")
 if c.get("spells"):
     with st.expander("Spells"):
         for sp in c["spells"]:

@@ -34,6 +34,11 @@ Examples
   dm encounter add thursday custom Wolf --count 2 --hp 11 --ac 13 --dex 15
   dm encounter next thursday
   dm attack thursday brandon warehouse-guard-2 --bonus 5 --damage 1d6+3
+  dm attack thursday brandon warehouse-guard-2 --weapon shortsword   # bonus and damage from the sheet
+  dm give thursday brandon "potion of healing" --qty 2
+  dm buy thursday brandon "hempen rope (50 feet)"                     # pays the listed price
+  dm earn thursday brandon "10 gp 5 sp"
+  dm pay thursday brandon "2 gp" --why "room at the Fiddle"
   dm damage thursday kaelthorn 9
   dm condition thursday brandon poisoned --rounds 3
   dm encounter end thursday
@@ -206,6 +211,15 @@ def cmd_character(args) -> int:
     profs = (c.get("proficiencies") or {}).get("skills") or []
     shown = [f"{s.title()} {check_bonus(c, s)[0]:+d}" for s in SKILLS if s in [x.lower() for x in profs]]
     print("Skills: " + (", ".join(shown) or "none"))
+    for a in chars.attacks(args.id):
+        two = f" (two hands {a['two_handed']})" if a["two_handed"] else ""
+        print(f"Attack: {a['weapon']} {a['bonus']:+d} to hit, {a['damage']} {a['damage_type']}{two}"
+              + (f"  [{', '.join(a['notes'])}]" if a["notes"] else ""))
+    from .equipment import entries, show_cp, wallet_cp
+    inv = entries(c)
+    if inv:
+        print("Carrying: " + ", ".join(e["item"] + (f" x{e['qty']}" if e["qty"] > 1 else "") for e in inv))
+    print(f"Purse: {show_cp(wallet_cp(c.get('money') or {}))}")
     if c.get("conditions"):
         print("Conditions: " + ", ".join(c["conditions"]))
     return 0
@@ -310,7 +324,18 @@ def cmd_encounter(args) -> int:
 
 def cmd_attack(args) -> int:
     mode = "adv" if args.adv else "dis" if args.dis else None
-    r = Encounter(_repo(args), args.campaign).attack(args.attacker, args.target, args.bonus, args.damage, mode)
+    enc = Encounter(_repo(args), args.campaign)
+    bonus, damage = args.bonus, args.damage
+    if args.weapon:  # a party member's weapon: numbers come from the sheet
+        me = next((c for c in enc.state()["combatants"] if c["key"] == args.attacker), None)
+        if not me or me["kind"] != "pc":
+            raise ValueError("--weapon works for party members in the encounter")
+        a = Characters(_repo(args), args.campaign)._weapon(me["ref"], args.weapon)
+        bonus = a["bonus"] if bonus is None else bonus
+        damage = damage or (a["two_handed"] if args.two_handed and a["two_handed"] else a["damage"])
+    if bonus is None or not damage:
+        raise ValueError("give --bonus and --damage, or --weapon for a party member")
+    r = enc.attack(args.attacker, args.target, bonus, damage, mode)
     line = f"{r['roll']} vs AC {r['ac']}: "
     if r["crit"]:
         line += "CRITICAL HIT. "
@@ -319,6 +344,43 @@ def cmd_attack(args) -> int:
     line += (f"hit for {r['damage']} ({r['damage_roll']}). {args.target} at {r['hp']['current']} HP"
              if r["hit"] else ("" if r["natural"] == 1 else "miss."))
     print(line)
+    return 0
+
+
+def cmd_item(args) -> int:
+    from .equipment import show_cp
+    chars = Characters(_repo(args), args.campaign)
+    if args.cmd == "give":
+        chars.give(args.char, args.item, args.qty)
+        print(f"{args.char} gets {args.item} x{args.qty}")
+    elif args.cmd == "take":
+        chars.take(args.char, args.item, args.qty)
+        print(f"{args.char} loses {args.item} x{args.qty}")
+    else:
+        paid, _ = chars.buy(args.char, args.item, args.qty, _price(args.price) if args.price else None)
+        print(f"{args.char} buys {args.item} x{args.qty} for {show_cp(paid)}")
+    return 0
+
+
+def _price(text: str) -> int:
+    from .equipment import cost_cp
+    parts = text.split()
+    cps = [cost_cp(f"{parts[i]} {parts[i + 1]}") for i in range(0, len(parts) - 1, 2)] if len(parts) % 2 == 0 else [None]
+    if not parts or None in cps:
+        raise ValueError("write amounts like '5 gp' or '1 gp 5 sp'")
+    return sum(cps)
+
+
+def cmd_money(args) -> int:
+    from .equipment import show_cp, wallet_cp
+    chars = Characters(_repo(args), args.campaign)
+    cp = _price(args.amount)
+    if args.cmd == "earn":
+        parts = args.amount.split()
+        purse = chars.earn(args.char, {parts[i + 1]: int(parts[i]) for i in range(0, len(parts), 2)})
+    else:
+        purse = chars.spend(args.char, cp, args.why)
+    print(f"{args.char} {'gets' if args.cmd == 'earn' else 'pays'} {show_cp(cp)}; purse now {show_cp(wallet_cp(purse))}")
     return 0
 
 
@@ -507,12 +569,33 @@ def build() -> argparse.ArgumentParser:
     at.add_argument("campaign")
     at.add_argument("attacker")
     at.add_argument("target")
-    at.add_argument("--bonus", type=int, required=True, help="attack bonus")
-    at.add_argument("--damage", required=True, help="damage dice, e.g. 1d8+3 (doubled on a crit)")
+    at.add_argument("--bonus", type=int, help="attack bonus (worked out from the sheet with --weapon)")
+    at.add_argument("--damage", help="damage dice, e.g. 1d8+3 (doubled on a crit)")
+    at.add_argument("--weapon", help="a party member's carried weapon; fills in bonus and damage")
+    at.add_argument("--two-handed", action="store_true", help="versatile weapon held in two hands")
     ag = at.add_mutually_exclusive_group()
     ag.add_argument("--adv", action="store_true")
     ag.add_argument("--dis", action="store_true")
     at.set_defaults(fn=cmd_attack)
+
+    for name, help_ in (("give", "add items to a character (no cost)"), ("take", "remove items from a character"),
+                        ("buy", "buy items at the Player's Handbook price, or --price")):
+        x = sub.add_parser(name, help=help_)
+        x.add_argument("campaign")
+        x.add_argument("char")
+        x.add_argument("item")
+        x.add_argument("--qty", type=int, default=1)
+        if name == "buy":
+            x.add_argument("--price", help="price for the lot, e.g. '3 gp 5 sp'")
+        x.set_defaults(fn=cmd_item)
+    for name, help_ in (("earn", "give a character coins, e.g. '10 gp 5 sp'"),
+                        ("pay", "a character pays an amount, making change")):
+        x = sub.add_parser(name, help=help_)
+        x.add_argument("campaign")
+        x.add_argument("char")
+        x.add_argument("amount")
+        x.add_argument("--why")
+        x.set_defaults(fn=cmd_money)
 
     for name, sign, help_ in (("damage", -1, "damage a combatant"), ("heal", 1, "heal a combatant")):
         x = sub.add_parser(name, help=help_)

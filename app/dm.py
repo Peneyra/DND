@@ -278,6 +278,28 @@ with tab_combat:
                             return head + f"hit for {r['damage']} ({r['damage_roll']})"
                         return head + ("natural 1, miss" if r["natural"] == 1 else "miss")
                     act(_attack, ok="{result}")
+            pcs = [c for c in stt["combatants"] if c["kind"] == "pc"]
+            weapon_rows = [(c["key"], a) for c in pcs for a in Characters(repo, cid).attacks(c["ref"])]
+            if weapon_rows:
+                with st.form("weapon-attack"):
+                    st.markdown("**Weapon attack** (party member, numbers from the sheet)")
+                    labels = [f"{k} · {a['weapon']} ({a['bonus']:+d}, {a['damage']})" for k, a in weapon_rows]
+                    pick = st.selectbox("Attacker and weapon", range(len(labels)), format_func=labels.__getitem__)
+                    wtarget = st.selectbox("Target", keys, key="watk-target")
+                    two = st.checkbox("Two hands (versatile weapons)")
+                    wmode = st.radio("Roll", ["normal", "advantage", "disadvantage"], horizontal=True, key="watk-mode")
+                    if st.form_submit_button("Attack with weapon"):
+                        def _wattack():
+                            k, a = weapon_rows[pick]
+                            dmg = a["two_handed"] if two and a["two_handed"] else a["damage"]
+                            r = enc.attack(k, wtarget, a["bonus"], dmg, {"advantage": "adv", "disadvantage": "dis"}.get(wmode))
+                            head = f"{a['weapon'].title()}: {r['roll']} vs AC {r['ac']}: "
+                            if r["crit"]:
+                                return head + f"CRITICAL HIT for {r['damage']} ({r['damage_roll']})"
+                            if r["hit"]:
+                                return head + f"hit for {r['damage']} ({r['damage_roll']})"
+                            return head + ("natural 1, miss" if r["natural"] == 1 else "miss")
+                        act(_wattack, ok="{result}")
             with st.form("hp"):
                 st.markdown("**Damage or heal**")
                 who = st.selectbox("Combatant", keys, key="hp-who")
@@ -365,6 +387,13 @@ with tab_party:
             amt = p4.number_input("HP ±", value=0, step=1, key=f"hpd-{char_id}")
             if p4.button("Apply", key=f"hpa-{char_id}", disabled=amt == 0):
                 act(chars.adjust_hp, char_id, int(amt), ok=f"{c['name']} HP {'+' if amt > 0 else ''}{int(amt)}")
+            import inventory_ui
+            for a in chars.attacks(char_id):
+                st.caption(inventory_ui.attack_line(a))
+            if st.toggle("Inventory and money", key=f"invt-{char_id}"):
+                inventory_ui.inventory(repo, cid, char_id, f"dinv-{char_id}")
+                if st.button("Recalculate AC from armor carried", key=f"ac-{char_id}"):
+                    act(chars.recalc_ac, char_id, ok=f"{c['name']} AC is now {{result}}")
     st.markdown("**Add a character**")
     rules_now = camp.get("rules") or {}
     from dmkit.builder import DEFAULT_METHOD, METHODS
