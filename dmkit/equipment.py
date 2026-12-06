@@ -39,6 +39,21 @@ def parse_item(x) -> tuple[str, int]:
     return (m[1], int(m[2])) if m else (_clean(x), 1)
 
 
+SMALL_WORDS = {"and", "or", "of", "for", "the", "a", "an", "to", "in", "on", "with"}
+
+
+def nice(text: str) -> str:
+    """Title case that leaves apostrophes, quantities and small words alone: "explorer's pack" -> "Explorer's Pack"."""
+    words = str(text).split(" ")
+    out = []
+    for i, w in enumerate(words):
+        if re.fullmatch(r"x\d+", w) or (i and w in SMALL_WORDS):
+            out.append(w)
+        else:
+            out.append(w[:1].upper() + w[1:])
+    return " ".join(out)
+
+
 def cost_cp(text: str | None) -> int | None:
     m = re.fullmatch(r"\s*(\d+)\s*(cp|sp|ep|gp|pp)\s*", str(text or ""))
     return int(m[1]) * CP[m[2]] if m else None
@@ -110,6 +125,28 @@ class Catalog:
         if n in self.packs:
             return ", ".join(f"{k}" + (f" x{v}" if v > 1 else "") for k, v in self.packs[n]["contents"].items())
         return ""
+
+    def label(self, text) -> str:
+        """A picker label with stats for any equipment line, generic ones included.
+
+        'handaxe x2' -> 'Handaxe x2 (1d6 slashing · light · thrown · range 20/60)'
+        'any simple weapon' -> 'Any Simple Weapon (pick one of 14 next)'
+        'leather armor + longbow + arrows x20' -> each part with its stats, joined by ' + '
+        """
+        if isinstance(text, str) and " + " in text:
+            return " + ".join(self.label(p) for p in text.split(" + "))
+        name, qty = parse_item(text)
+        fixed, slots = self.expand(text)
+        shown = nice(name) + (f" x{qty}" if qty > 1 else "")
+        if slots:
+            first = slots[0]
+            what = f"pick {len(slots) if len(slots) > 1 else 'one'} of {len(first.options)} next"
+            extra = [self.describe(n) for n, _ in fixed if self.describe(n)]
+            return f"{shown} ({' · '.join([what] + extra)})"
+        about = self.describe(name)
+        if not about and self.canon(name) in self.packs:
+            about = "pack"
+        return f"{shown} ({about})" if about else shown
 
     def weapon_list(self, category: str | None = None, wtype: str | None = None) -> list[str]:
         return [n for n, w in self.weapons.items()

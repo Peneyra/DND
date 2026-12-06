@@ -11,6 +11,7 @@ from dmkit.data import Repo  # noqa: E402
 from test_builder import auto_picks  # noqa: E402
 
 HERE = os.path.dirname(__file__)
+PLAYER = os.path.join(HERE, "..", "app", "player.py")
 PB = {"str": 8, "dex": 15, "con": 14, "int": 12, "wis": 10, "cha": 13}   # 27 points
 
 
@@ -23,7 +24,7 @@ def fill(at, key, race, cls, bg, name, player=None):
     at.selectbox(key=f"{key}-bg").set_value(bg)
     at.run()
     for a, v in PB.items():
-        at.number_input(key=f"{key}-ab-{a}-point-buy").set_value(v)
+        at.session_state[f"{key}-score-point-buy-{a}"] = v
     at.run()
     sig = f"{race}|{cls}|{bg}"
     rules = Rules(Repo().paths.root)
@@ -93,3 +94,66 @@ def test_ability_method_setting(camp):
     at.run()
     assert not at.exception, at.exception
     assert Repo().campaign("t")["rules"]["ability_method"] == "standard-array"
+
+
+# ---------- playtest polish (S11, 2026-12-06) ----------
+def test_plus_minus_buttons_follow_point_buy(camp):
+    at = st_testing.AppTest.from_file(PLAYER, default_timeout=30)
+    at.query_params["campaign"] = "t"
+    at.run()
+    key = "pbuild"
+    up = lambda a: next(b for b in at.button if b.key == f"{key}-up-{a}")  # noqa: E731
+    for _ in range(7):                       # 8 -> 15 costs 9
+        up("str").click()
+        at.run()
+    assert at.session_state[f"{key}-score-point-buy-str"] == 15
+    assert up("str").disabled                # 15 is the point-buy cap
+    for a in ("dex", "con"):
+        for _ in range(7):
+            up(a).click()
+            at.run()
+    assert at.session_state[f"{key}-score-point-buy-con"] == 15   # 27 points spent
+    assert up("int").disabled                                      # nothing left
+    assert any("0 of 27 points left" in m.value for m in at.markdown)
+    next(b for b in at.button if b.key == f"{key}-dn-con").click()
+    at.run()
+    assert at.session_state[f"{key}-score-point-buy-con"] == 14 and not up("int").disabled
+    assert not at.exception, at.exception
+
+
+def test_multi_pick_counter_and_labels(camp):
+    at = st_testing.AppTest.from_file(PLAYER, default_timeout=30)
+    at.query_params["campaign"] = "t"
+    at.run()
+    at.selectbox(key="pbuild-race").set_value("human")
+    at.selectbox(key="pbuild-class").set_value("fighter")
+    at.selectbox(key="pbuild-bg").set_value("acolyte")
+    at.run()
+    sig = "human|fighter|acolyte"
+    langs = next(m for m in at.multiselect if m.key.startswith(f"pbuild-{sig}-languages"))
+    need = int(langs.label.split("(pick ")[1].rstrip(")"))           # human 1 + acolyte 2
+    langs.set_value(langs.options[:need]).run()
+    assert any(c.value == f"✓ {need} of {need} picked" for c in at.caption)
+    langs = next(m for m in at.multiselect if m.key.startswith(f"pbuild-{sig}-languages"))
+    langs.set_value(langs.options[:need + 1]).run()                  # one too many: told, not blocked
+    assert any(f"only {need} allowed. Remove 1" in c.value for c in at.caption)
+    gear = at.selectbox(key=f"pbuild-{sig}-class-equip-1")
+    assert any("Martial Weapon and Shield (pick one of" in str(o) for o in gear.options), gear.options
+    assert any("Handaxe x2 (1d6 slashing" in str(o) for o in at.selectbox(key=f"pbuild-{sig}-class-equip-2").options)
+    assert not at.exception, at.exception
+
+
+def test_about_panel_and_title_case(camp):
+    at = st_testing.AppTest.from_file(PLAYER, default_timeout=30)
+    at.query_params["campaign"] = "t"
+    at.run()
+    at.selectbox(key="pbuild-race").set_value("dragonborn")
+    at.selectbox(key="pbuild-class").set_value("barbarian")
+    at.run()
+    at.toggle(key="pbuild-about").set_value(True).run()
+    assert not at.exception, at.exception
+    text = "\n".join(m.value for m in at.markdown)
+    assert "**Ability bonuses:** +2 STR, +1 CHA" in text and "**Breath Weapon.**" in text
+    assert "**Hit points at level 1:** 12 + CON modifier (d12 hit die)" in text
+    anc = next(s for s in at.selectbox if s.label == "Draconic ancestry")
+    assert "Black Dragon Breath" in anc.options
