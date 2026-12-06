@@ -136,6 +136,15 @@ with st.sidebar:
             act(_create, ok=f"Created {new_id}")
 
     if cid:
+        mode_now = repo.campaign(cid).get("dm_mode", "human")
+        who_dms = st.segmented_control("Who's running the game", ["You", "Claude"], key=f"dm-mode-{cid}",
+                                       default="Claude" if mode_now == "ai" else "You", required=True,
+                                       help="Claude runs it through the agent endpoint (dm app --agent). "
+                                            "Either way, this view keeps working.")
+        if (who_dms == "Claude") != (mode_now == "ai"):
+            _c = repo.campaign(cid)
+            _c["dm_mode"] = "ai" if who_dms == "Claude" else "human"
+            repo.save_campaign(_c)
         with st.expander("Campaign settings"):
             from dmkit import campaigns as _camps
             new_name = st.text_input("Rename to", key=f"ren-{cid}", placeholder=cid)
@@ -226,6 +235,8 @@ st.title("DM view")
 top = st.container()
 show_flash(top)
 from dmkit.paths import code_changed_since_start
+if cid and repo.campaign(cid).get("dm_mode") == "ai":
+    top.info("🤖 Claude is running this game through the agent endpoint. Watch here, or step in any time.")
 if code_changed_since_start():
     top.info("The code on disk changed since the app started (a git pull?). Restart `dm app` to use it.")
 if not cid:

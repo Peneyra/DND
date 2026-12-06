@@ -62,16 +62,35 @@ dm app --players
 This starts the DM view on `localhost:8501` (your computer only) and the player view on port 8502 of your home network. The terminal and the DM view's sidebar both show the link, like `http://192.168.1.20:8502`. Players open it on a phone on the same Wi-Fi, pick their character once, and can bookmark the page. It opens on the campaign with a live session, shows which campaign and session they're in, and if they're in a campaign with no game running while another has one, it says so and offers a "Switch to" button.
 
 Players see:
-- the story you've posted, newest on top
-- their own sheet: hit points, armor class, proficiency, abilities, skills, saves, inventory, spells and notes
-- the initiative order with whose turn it is, and a "Your turn!" banner
-- the party's rolls
+- the story you've posted, as the home screen, with the fight order on top during combat
+- a top bar on every screen: ☰ menu, 📜 Story (red with a dot when something new arrives), 🎲 Roll
+- a strip on every screen with their name, HP and AC, conditions, "Your turn!" and death saves
+- Roll: a step-by-step menu (skill, ability, save, weapon, spell, initiative, death save, other dice) with an advantage toggle that goes back to Normal after each roll
+- the ☰ menu: character sheet, gear and coins, spells, features and rests, table rolls, switch character
 
-They can roll checks, saves, weapon attacks and damage, and dice for their own character, and manage their own inventory and coins. The page refreshes every few seconds.
+Rolls and stats are written out in words ("Arcana check: 17. Rolled 10 and 14 with advantage, kept 14, plus 3."). The page refreshes every few seconds.
 
 Players don't see scenarios (unless you push a task's text to them), the DM's rolls, monster hit points (only healthy, bloodied, down, dead or fled), or a canon NPC's name until you click "Reveal name" on the Combat tab. They can't change anything except their own rolls, inventory and coins.
 
 There's no login, but each screen holds the character it's playing: while a character is open on one phone, other screens can't pick it (it frees up 30 seconds after that page closes, or at once with Switch character). Your computer may ask once whether to allow incoming connections for Python; allow it, or phones can't connect.
+
+## Claude as the DM (AI mode)
+
+Each campaign is run either by you (human mode, the DM view) or by Claude (AI mode). Switch it with "Who's running the game" in the DM view's sidebar, or `dm campaign mode <campaign> ai`.
+
+In AI mode Claude doesn't click through the DM view. It uses the agent endpoint, which takes the same commands as `dm` and answers with the game's state as JSON, one call per action:
+
+```
+dm app --players --agent        # adds the endpoint on localhost:8503
+```
+
+The endpoint is for this computer only, like the DM view. On a Raspberry Pi, tunnel it along with the DM view:
+
+```
+ssh -L 8501:localhost:8501 -L 8503:localhost:8503 <user>@<pi address>
+```
+
+The endpoint refuses changes to a campaign in human mode, and never applies lore deltas to canon. The DM view keeps working in AI mode, so you can watch or step in.
 
 ## The DM tool (`dm`)
 

@@ -75,6 +75,20 @@ def cmd_campaign_new(args) -> int:
     return 0
 
 
+def cmd_campaign_mode(args) -> int:
+    repo = _repo(args)
+    camp = repo.campaign(args.id)
+    camp["dm_mode"] = args.mode
+    repo.save_campaign(camp)
+    print(f"{args.id}: {'Claude (AI) runs this game' if args.mode == 'ai' else 'a person runs this game'}")
+    return 0
+
+
+def cmd_agent(args) -> int:
+    from . import agent
+    return agent.main(["--port", str(args.port)])
+
+
 def cmd_session(args) -> int:
     s = Session(_repo(args), args.campaign)
     if args.action == "start":
@@ -483,6 +497,10 @@ def cmd_app(args) -> int:
             pass
     procs.append(server("dm.py", args.port, "localhost", env))
     print(f"DM view:     http://localhost:{args.port}  (this computer only)")
+    if args.agent:
+        procs.append(subprocess.Popen([sys.executable, "-m", "dmkit.agent", "--port", str(args.agent_port)],
+                                      env=env, cwd=str(root)))
+        print(f"Agent:       http://localhost:{args.agent_port}  (this computer only, for an AI DM)")
     print("Ctrl+C to stop")
     try:
         return max(p.wait() for p in procs)
@@ -504,6 +522,10 @@ def build() -> argparse.ArgumentParser:
     cn.add_argument("--mode", choices=["chat", "table"], default="table")
     cn.add_argument("--dm")
     cn.set_defaults(fn=cmd_campaign_new)
+    cm = c.add_parser("mode", help="who runs the game: ai (Claude, through the agent endpoint) or human")
+    cm.add_argument("id")
+    cm.add_argument("mode", choices=["ai", "human"])
+    cm.set_defaults(fn=cmd_campaign_mode)
 
     s = sub.add_parser("session", help="start, end, or replay a session")
     s.add_argument("action", choices=["start", "end", "replay"])
@@ -712,7 +734,13 @@ def build() -> argparse.ArgumentParser:
     ap.add_argument("--port", type=int, default=8501)
     ap.add_argument("--players", action="store_true", help="also serve the player view on the home network")
     ap.add_argument("--player-port", type=int, default=8502)
+    ap.add_argument("--agent", action="store_true", help="also serve the agent endpoint for an AI DM (this computer only)")
+    ap.add_argument("--agent-port", type=int, default=8503)
     ap.set_defaults(fn=cmd_app)
+
+    ag = sub.add_parser("agent", help="serve the agent endpoint an AI DM uses (this computer only)")
+    ag.add_argument("--port", type=int, default=8503)
+    ag.set_defaults(fn=cmd_agent)
 
     lo = sub.add_parser("lore", help="apply an approved lore delta to canon")
     lo.add_argument("action", choices=["apply"])
@@ -724,6 +752,8 @@ def build() -> argparse.ArgumentParser:
 
 COMMON = """Common commands:
   dm app --players                  start the DM view and the player view
+  dm app --players --agent          ...and the endpoint an AI DM uses
+  dm campaign mode <name> ai        let Claude run this campaign (human: you run it)
   dm campaign new <name>            make a campaign
   dm session start <campaign>       open a session (rolling starts)
   dm tell <campaign> The door opens.   post to the players' story feed
