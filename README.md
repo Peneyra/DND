@@ -64,3 +64,6 @@ NPCs and scenario templates don't store hit points or armor class, so `dm encoun
 - **Hit points:** maximum hit die at level 1, then the rounded-up average per level, plus the Constitution modifier per level. The hit die comes from the class (d8 if unknown).
 - **Armor class:** matched from the armor named in the creature's equipment, with the Dexterity cap and +2 for a shield. With no armor it's 10 + Dexterity, or Unarmored Defense for barbarians and monks.
 - **Template choices:** where a template lists options (the raider's class, some stats), each creature gets its own pick from a logged roll.
+## Scenario flags
+
+Each task lists the flags it `requires` and the flags it `sets` when complete. A task can also `starts` other scenarios, the way the two tavern rumors in scene 0 lead into scenes 1 and 2. Flags that depend on a DM judgment, like whether the party tied Callaghan to the Jackals, are listed under the scenario's `dm_flags` with a note on when to set them, and you set them with `dm flag`. `dm validate` fails if a task requires a flag that nothing sets.

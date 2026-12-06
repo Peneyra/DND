@@ -18,7 +18,10 @@ def test_table_session(repo_copy, capsys):
     assert dm("campaign", "new", "thursday", "--dm", "Aevix") == 0
     assert dm("roll", "thursday", "d20") == 1  # no open session yet
     assert dm("session", "start", "thursday", "--seed", "fixed") == 0
-    assert dm("scenario", "start", "thursday", "1") == 0
+    assert dm("scenario", "start", "thursday", "0") == 0
+    assert dm("task", "complete", "thursday", "0", "2") == 1  # blocked until the meal
+    assert dm("task", "complete", "thursday", "0", "1") == 0
+    assert dm("task", "complete", "thursday", "0", "2") == 0  # starts scenario 1
     for _ in range(5):
         assert dm("roll", "thursday", "d20+4 adv", "--who", "Brandon") == 0
     assert dm("task", "complete", "thursday", "1", "0") == 0
@@ -55,16 +58,37 @@ def test_same_seed_gives_same_session(repo_copy):
 
 
 def test_flags_gate_tasks(repo_copy):
-    p = repo_copy / "scenarios/scene-01-port-dunwyd-barge-docks.yaml"
-    sc = yaml.safe_load(p.read_text())
-    sc["tasks"][0]["sets"] = ["warehouse_located"]
-    sc["tasks"][1]["requires"] = ["warehouse_located"]
-    p.write_text(yaml.safe_dump(sc, sort_keys=False))
+    from dmkit.scenario import task_views
     dm("campaign", "new", "g")
     dm("session", "start", "g")
-    dm("scenario", "start", "g", "1")
+    dm("scenario", "start", "g", "0")
+    status = lambda sid: {v.task: v.status for v in task_views(Repo(), "g", sid)}
+    assert status(0) == {1: "ready", 2: "blocked", 3: "blocked"}
+    dm("task", "complete", "g", "0", "1")
+    assert status(0)[3] == "ready"
+    dm("task", "complete", "g", "0", "3")
+    camp = Repo().campaign("g")
+    assert camp["scenarios"]["2"]["status"] == "active"
+    assert "1" not in camp["scenarios"]  # the warehouse rumor wasn't followed
+    assert status(2)[0] == "ready" and status(2)[1] == "blocked"
+
+
+def test_dm_flag_unblocks_callaghan(repo_copy):
     from dmkit.scenario import task_views
-    status = lambda: {v.task: v.status for v in task_views(Repo(), "g", 1)}
-    assert status()[1] == "blocked"
-    dm("task", "complete", "g", "1", "0")
-    assert status()[1] == "ready"
+    dm("campaign", "new", "g")
+    dm("session", "start", "g")
+    dm("scenario", "start", "g", "2")
+    status = lambda: {v.task: v.status for v in task_views(Repo(), "g", 2)}
+    assert status()[6] == "blocked"
+    dm("flag", "g", "callaghan_evidence")
+    assert status()[6] == "ready"
+
+
+def test_validator_catches_flag_typo(repo_copy):
+    p = repo_copy / "scenarios/scene-01-port-dunwyd-barge-docks.yaml"
+    sc = yaml.safe_load(p.read_text())
+    sc["tasks"][1]["requires"] = ["warehouse_locatd"]
+    p.write_text(yaml.safe_dump(sc, sort_keys=False))
+    from dmkit import validate
+    errs = validate.run(repo_copy)
+    assert any("warehouse_locatd" in e for e in errs)

@@ -98,6 +98,8 @@ npc_templates:
 tasks:
 - taskId: 0
   initialConditions: The adventurer shows interest in the conversation at Ye Ol' Fiddle.
+  requires:
+  - heard_warehouse_rumor
   events:
   - The adventurer overhears a conversation between dockworkers discussing the recent dismissal of local
     workers.
@@ -107,8 +109,12 @@ tasks:
     requiredConditions: The adventurer decides to follow up on the information provided by the dockworkers.
     results: The adventurer gains the location of the warehouse, becomes aware of the suspicious activity
       surrounding it, and the warehouse becomes an available location for the adventurer to access.
+  sets:
+  - warehouse_located
 - taskId: 1
   initialConditions: The adventurers arrive at the barge docks.
+  requires:
+  - warehouse_located
   events:
   - The adventurers see the bustling docks with workers moving goods and guards patrolling the area.
   - A tall, elegant woman with platinum blonde hair is seen out front of the warehouse having a stern
@@ -123,8 +129,12 @@ tasks:
     requiredConditions: The adventurers gain access to the warehouse.
     results: The adventurers are now able to investigate the warehouse directly and observe its operations
       firsthand.
+  sets:
+  - warehouse_accessed
 - taskId: 2
   initialConditions: The adventurers gain access to the warehouse.
+  requires:
+  - warehouse_accessed
   events:
   - The adventurers step inside the warehouse and notice rows of crates stacked neatly along the walls.
   - They observe laborers working under strict supervision, quickly finishing their tasks before retreating
@@ -139,3 +149,5 @@ tasks:
       a thorough investigation of the warehouse.
     results: The adventurers uncover key evidence about the smuggling operation and gain valuable items
       that could turn the tide of their mission.
+  sets:
+  - smuggling_evidence_found
