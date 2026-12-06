@@ -6,3 +6,4 @@ __pycache__/
 .pytest_cache/
 campaigns/*/.lock
 campaigns/*/.presence/
+campaigns/*/table-status.md

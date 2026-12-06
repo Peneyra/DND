@@ -24,6 +24,7 @@ from dmkit.data import Repo  # noqa: E402
 from dmkit.paths import Paths  # noqa: E402
 from dmkit.session import Session  # noqa: E402
 from dmkit.story import Story, task_paragraphs  # noqa: E402
+from dmkit.equipment import nice  # noqa: E402
 
 CONDITIONS = ["blinded", "charmed", "deafened", "frightened", "grappled", "incapacitated", "invisible",
               "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"]
@@ -78,6 +79,15 @@ def confirm_button(label: str, key: str, question: str, fn, ok: str, where=None,
         st.rerun()
 
 
+def _wrap_up() -> tuple:
+    """The end-of-session fields: story, open threads, and proposed lore changes."""
+    ss = st.session_state
+    threads = [t for t in (ss.get("wrap-threads") or "").splitlines() if t.strip()]
+    lore = [{"kind": ss[f"wrap-k-{i}"], "target": ss.get(f"wrap-t-{i}"), "summary": ss.get(f"wrap-s-{i}") or ""}
+            for i in range(3) if ss.get(f"wrap-k-{i}") and ss.get(f"wrap-t-{i}")]
+    return (ss.get("wrap-story") or None), threads, lore
+
+
 def flag_label(flag: str) -> str:
     return flag.replace("_", " ").capitalize()
 
@@ -102,7 +112,9 @@ with st.sidebar:
         st.session_state["campaign"] = st.session_state.pop("pending_campaign")
     show_chat = st.checkbox("Show chat campaigns", value=False,
                             help="The chat campaign is the one Claude runs in claude.ai")
-    campaigns = [c for c in repo.campaign_ids() if show_chat or repo.campaign(c).get("mode") != "chat"]
+    show_archived = st.checkbox("Show archived campaigns", value=False)
+    campaigns = [c for c in repo.campaign_ids(archived=show_archived)
+                 if show_chat or repo.campaign(c).get("mode") != "chat"]
     if not campaigns:
         st.info("No campaigns yet. Create one below.")
     live = repo.live_campaign_ids(campaigns)
@@ -124,6 +136,22 @@ with st.sidebar:
             act(_create, ok=f"Created {new_id}")
 
     if cid:
+        with st.expander("Campaign settings"):
+            from dmkit import campaigns as _camps
+            new_name = st.text_input("Rename to", key=f"ren-{cid}", placeholder=cid)
+            if st.button("Rename", key="ren-go", disabled=not new_name.strip()):
+                def _ren():
+                    n = _camps.rename(repo, cid, new_name)
+                    st.session_state["pending_campaign"] = n
+                    return n
+                act(_ren, ok="Renamed to {result}")
+            archived = bool(repo.campaign(cid).get("archived"))
+            if st.button("Unarchive" if archived else "Archive (hide from the list)", key="arch-go"):
+                act(_camps.archive, repo, cid, not archived, ok="Unarchived" if archived else "Archived")
+            confirm_button("Delete campaign", "del-camp",
+                           f"Delete '{cid}' with its characters, sessions and logs? This can't be undone.",
+                           lambda: (_camps.delete(repo, cid), st.session_state.pop("campaign", None)) and None,
+                           f"Deleted {cid}")
         session = Session(repo, cid)
         st.header("Session")
         current = session.current()
@@ -131,9 +159,33 @@ with st.sidebar:
             started = local_time(session.events(current)[0]["t"])
             st.success(f"**Session {current}** · started {started}")
             st.caption(f"Dice seed {session.seed(current)} (the same seed gives the same rolls)")
+            if st.session_state.get("confirm") == "end-session":
+                # wrap-up: what happened, open threads, and lore to propose, all written at once
+                told = "\n".join(e["text"] for e in Story(repo, cid).entries())
+                wrap_story = st.text_area("What happened", value="", key="wrap-story", height=120,
+                                          placeholder="A few lines for the session summary",
+                                          help="Lines told to the table are listed in the summary too")
+                wrap_threads = st.text_area("Open threads (one per line)", key="wrap-threads", height=80)
+                npcs_all = repo.npcs()
+                for i in range(3):
+                    l1, l2 = st.columns(2)
+                    kind = l1.selectbox("Lore change", ["", "npc_note", "region_note", "setting_note"], key=f"wrap-k-{i}",
+                                        format_func=lambda k: {"": "none", "npc_note": "Note on an NPC",
+                                                               "region_note": "Note on a region",
+                                                               "setting_note": "Note on the setting"}[k])
+                    if kind:
+                        tgt_opts = list(npcs_all) if kind == "npc_note" else (
+                            [p.stem for p in repo.paths.root.joinpath("world", "regions").glob("*.yaml")] if kind == "region_note"
+                            else [p.stem for p in repo.paths.root.joinpath("world", "setting").glob("*.yaml")])
+                        l2.selectbox("About", tgt_opts, key=f"wrap-t-{i}",
+                                           format_func=lambda t: npcs_all[t]["name"] if t in npcs_all else t)
+                        st.text_input("What's now true", key=f"wrap-s-{i}")
+                if told:
+                    st.caption(f"{len(Story(repo, cid).entries())} story lines will be listed in the summary.")
             confirm_button("End session", "end-session",
                            f"End session {current}? Rolling stops, and the summary and lore delta files are written.",
-                           lambda: session.end(), "Session closed. Summary and lore delta written in the campaign folder.",
+                           lambda: session.end(*_wrap_up()),
+                           "Session closed. Summary and lore delta written in the campaign folder.",
                            type="primary")
         else:
             seed = st.text_input("Seed (optional)", help="Leave blank for a random seed. Same seed, same rolls.")
@@ -244,7 +296,8 @@ with tab_scen:
                 # a toggle, not a popover: a popover stayed open after a push and covered the other tabs
                 if st.toggle("Read task", key=f"read-{sid}-{v.task}"):
                     ci = t.get("completionInstructions") or {}
-                    for part, heading in (("events", "Events"), ("results", "Results")):
+                    for part, heading in (("read_aloud", "Read aloud (written for players)"), ("events", "Events (DM notes)"),
+                                          ("results", "Results")):
                         paras = task_paragraphs(t, part)
                         if not paras:
                             continue
@@ -498,16 +551,43 @@ with tab_combat:
 
 # ---------- party ----------
 with tab_party:
+    from dmkit import campaigns as _camps, levelling as _lv
+    from dmkit.characters import passive
     chars = Characters(repo, cid)
-    if chars.ids():
-        from dmkit import levelling as _lv
-        if st.button("Long rest for the whole party", key="party-long-rest"):
-            act(lambda: [_lv.long_rest(chars, x) for x in chars.ids()] and "done", ok="The party takes a long rest")
-    for char_id in chars.ids():
+    in_party = [p for p in (camp.get("party") or []) if p in chars.ids()]
+    retired = [p for p in chars.ids() if p not in in_party]
+    if in_party:
+        # the whole party at a glance
+        rows = []
+        for p in in_party:
+            c = chars.get(p)
+            rows.append({"Name": c["name"], "Player": c["player"], "Class": f"{nice(c['class'])} {c['level']}",
+                         "HP": f"{c['hp']['current']}/{c['hp']['max']}" + (f" +{c['hp']['temp']}" if c["hp"].get("temp") else ""),
+                         "AC": c["ac"], "Passive Perception": passive(c, "perception"),
+                         "Passive Insight": passive(c, "insight"), "Passive Investigation": passive(c, "investigation"),
+                         "Conditions": ", ".join(c.get("conditions") or []), "XP": c.get("xp", 0)})
+        st.dataframe(rows, hide_index=True, use_container_width=True)
+        g1, g2 = st.columns(2)
+        if g1.button("Long rest for the whole party", key="party-long-rest"):
+            act(lambda: [_lv.long_rest(chars, x) for x in in_party] and "done", ok="The party takes a long rest")
+        with g2.popover("Award XP or loot"):
+            ax = int(st.number_input("XP for the party (split evenly)", min_value=0, value=0, step=50, key="aw-xp"))
+            acol = st.columns(3)
+            agp = int(acol[0].number_input("gp", min_value=0, value=0, step=1, key="aw-gp"))
+            asp = int(acol[1].number_input("sp", min_value=0, value=0, step=1, key="aw-sp"))
+            acp = int(acol[2].number_input("cp", min_value=0, value=0, step=1, key="aw-cp"))
+            if st.button("Award to the party", key="aw-go", disabled=not (ax or agp or asp or acp)):
+                def _award():
+                    r = _camps.award(repo, cid, ax, {"gp": agp, "sp": asp, "cp": acp})
+                    left = f" ({r['xp_left']} XP left over)" if r["xp_left"] else ""
+                    return f"{r['xp_each']} XP each{left}"
+                act(_award, ok="Awarded {result}")
+            st.caption("To give an item to one character, use their Inventory and money.")
+    for char_id in in_party:
         c = chars.get(char_id)
         hp = c["hp"]
-        with st.container(border=True):
-            st.markdown(f"**{c['name']}** · {c['race']} {c['class']} {c['level']} · played by {c['player']}")
+        with st.expander(f"{c['name']} · {nice(c['race'])} {nice(c['class'])} {c['level']} · HP {hp['current']}/{hp['max']} · "
+                         f"AC {c['ac']} · played by {c['player']}"):
             m1, m2, m3 = st.columns(3)
             m1.metric("HP", f"{hp['current']}/{hp['max']}", delta=f"+{hp['temp']} temp" if hp.get("temp") else None)
             m2.metric("AC", c["ac"])
@@ -540,6 +620,34 @@ with tab_party:
                 inventory_ui.inventory(repo, cid, char_id, f"dinv-{char_id}")
                 if st.button("Recalculate AC from armor carried", key=f"ac-{char_id}"):
                     act(chars.recalc_ac, char_id, ok=f"{c['name']} AC is now {{result}}")
+            if st.toggle("Edit, retire, copy or delete", key=f"hk-{char_id}"):
+                e1, e2 = st.columns(2)
+                nn = e1.text_input("Name", value=c["name"], key=f"hk-name-{char_id}")
+                npl = e2.text_input("Player", value=c["player"], key=f"hk-player-{char_id}")
+                bs = st.text_area("Backstory", value=c.get("backstory", ""), key=f"hk-bs-{char_id}")
+                if st.button("Save", key=f"hk-save-{char_id}"):
+                    act(chars.edit, char_id, nn, npl, bs, ok="Saved")
+                others = [x for x in repo.campaign_ids() if x != cid and repo.campaign(x).get("mode") != "chat"] + \
+                    [x for x in repo.campaign_ids() if repo.campaign(x).get("mode") == "chat" and x != cid]
+                if others:
+                    k1, k2 = st.columns([2, 1], vertical_alignment="bottom")
+                    dst = k1.selectbox("Copy to campaign", others, key=f"hk-dst-{char_id}")
+                    if k2.button("Copy", key=f"hk-copy-{char_id}"):
+                        act(_camps.copy_character, repo, cid, char_id, dst, ok=f"Copied {c['name']} to {dst}")
+                h1, h2 = st.columns(2)
+                with h1:
+                    confirm_button("Retire from the party", f"hk-retire-{char_id}",
+                                   f"Take {c['name']} out of the party? The sheet is kept and can come back.",
+                                   lambda i=char_id: chars.retire(i), f"{c['name']} retired")
+                with h2:
+                    confirm_button("Delete character", f"hk-del-{char_id}",
+                                   f"Delete {c['name']}'s sheet for good?", lambda i=char_id: chars.delete(i),
+                                   f"Deleted {c['name']}")
+    if retired:
+        st.caption("Retired: " + ", ".join(chars.get(r)["name"] for r in retired))
+        back = st.selectbox("Bring back", retired, key="unretire", format_func=lambda r: chars.get(r)["name"])
+        if st.button("Back into the party", key="unretire-go"):
+            act(chars.retire, back, False, ok="Back in the party")
     st.markdown("**Add a character**")
     rules_now = camp.get("rules") or {}
     from dmkit.builder import DEFAULT_METHOD, METHODS
@@ -580,14 +688,51 @@ with tab_party:
 with tab_npcs:
     st.caption("Status here is this campaign's outcome only. Canon never changes from play.")
     statuses = camp.get("npc_status") or {}
-    for nid, npc in repo.npcs().items():
+    npcs = repo.npcs()
+    # "met": the NPC has a status here, has been in a fight, or has been named in the story
+    met = set(statuses)
+    enc_dir = repo.paths.campaign(cid) / "encounters"
+    from dmkit.data import load_yaml as _ly
+    for f in list(enc_dir.glob("*.yaml")) + ([repo.paths.campaign(cid) / "encounter.yaml"]
+                                            if (repo.paths.campaign(cid) / "encounter.yaml").exists() else []):
+        met |= {c.get("ref") for c in (_ly(f).get("combatants") or []) if c.get("kind") == "npc"}
+    told = " ".join(e["text"] for e in story.entries()).lower()
+    met |= {nid for nid, n in npcs.items() if n["name"].split("'")[0].split()[0].lower() in told}
+    show_all = st.toggle("Show all NPCs, including ones the party hasn't met", key="npc-all")
+    shown = [n for n in npcs if show_all or n in met]
+    if not shown:
+        st.info("The party hasn't met any canon NPCs yet in this campaign. Switch on \"Show all\" to browse them.")
+    for nid in shown:
+        npc = npcs[nid]
         cur = (statuses.get(nid) or {}).get("status", "alive")
-        n1, n2, n3 = st.columns([3, 2, 1])
-        n1.markdown(f"**{npc['name']}** · {npc.get('race', '')} {npc.get('classtype', '')} · {npc.get('background', '')}")
-        new = n2.selectbox("Status", NPC_STATUSES, index=NPC_STATUSES.index(cur), key=f"npc-{nid}",
-                           label_visibility="collapsed")
-        if n3.button("Save", key=f"npcsave-{nid}", disabled=new == cur or not open_session):
-            act(scen.set_npc_status, repo, cid, nid, new, ok=f"{npc['name']}: {new}")
+        with st.expander(f"{npc['name']} · {npc.get('race', '')} {npc.get('classtype', '')} · {npc.get('background', '')}"
+                         + ("" if cur == "alive" else f" · {cur}")):
+            n2, n3 = st.columns([3, 1], vertical_alignment="bottom")
+            new = n2.selectbox("Status in this campaign", NPC_STATUSES, index=NPC_STATUSES.index(cur), key=f"npc-{nid}")
+            if n3.button("Save", key=f"npcsave-{nid}", disabled=new == cur or not open_session):
+                act(scen.set_npc_status, repo, cid, nid, new, ok=f"{npc['name']}: {new}")
+            if npc.get("aliases"):
+                st.caption("Also called: " + ", ".join(map(str, npc["aliases"])))
+            for label, key_ in (("Appearance", "appearance"), ("Backstory", "backstory"), ("Daily routine", "dailyRoutine")):
+                v = npc.get(key_)
+                if v:
+                    st.markdown(f"**{label}**")
+                    if isinstance(v, dict):
+                        st.markdown("\n".join(f"- **{k}:** {x}" for k, x in v.items()))
+                    elif isinstance(v, list):
+                        st.markdown("\n".join(f"- {x}" for x in v))
+                    else:
+                        st.write(v)
+            rels = npc.get("relationships") or []
+            if rels:
+                st.markdown("**Relationships**")
+                st.markdown("\n".join(f"- {npcs.get(r.get('with'), {}).get('name', r.get('with'))}: {r.get('bond', '')}"
+                                      for r in rels if isinstance(r, dict)))
+            stats = npc.get("stats") or {}
+            if stats:
+                st.caption("   ".join(f"{k.upper()} {v}" for k, v in stats.items() if not isinstance(v, (dict, list))))
+            for note in npc.get("canon_notes") or []:
+                st.caption("Canon: " + (note.get("fact", "") if isinstance(note, dict) else str(note)))
 
 # ---------- log ----------
 with tab_log:
