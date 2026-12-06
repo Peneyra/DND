@@ -37,6 +37,25 @@ Pick a campaign in the sidebar, start a session, and run the game from five tabs
 
 The sidebar also has a dice roller. The chat campaign is hidden unless you tick "Show chat campaigns". Everything goes through `dmkit`, so the app and the command line always agree, and every roll is logged and replayable.
 
+## The player view (phones)
+
+```
+dm app --players
+```
+
+This starts the DM view on `localhost:8501` (your computer only) and the player view on port 8502 of your home network. The terminal and the DM view's sidebar both show the link, like `http://192.168.1.20:8502`. Players open it on a phone on the same Wi-Fi, pick their character once, and can bookmark the page.
+
+Players see:
+- their own sheet: hit points, armor class, proficiency, abilities, skills, saves, inventory, spells and notes
+- the initiative order with whose turn it is, and a "Your turn!" banner
+- the party's rolls
+
+They can roll checks, saves and dice for their own character. The page refreshes every few seconds.
+
+Players don't see scenarios, the DM's rolls, monster hit points (only healthy, bloodied, down, dead or fled), or a canon NPC's name until you click "Reveal name" on the Combat tab. They can't change anything except adding their own rolls.
+
+There's no login. Anyone on your Wi-Fi with the link can open any character, which is fine at a home table. Your computer may ask once whether to allow incoming connections for Python; allow it, or phones can't connect.
+
 ## The DM tool (`dm`)
 
 ```

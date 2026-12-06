@@ -31,6 +31,7 @@ Examples
   dm condition thursday brandon poisoned --rounds 3
   dm encounter end thursday
   dm app                      # the DM view in your browser
+  dm app --players            # plus the player view for phones on your Wi-Fi
 """
 from __future__ import annotations
 
@@ -275,19 +276,39 @@ def cmd_status(args) -> int:
 
 
 def cmd_app(args) -> int:
+    import os
     import subprocess
+    from .net import lan_ip
     from .paths import find_root
     try:
         import streamlit  # noqa: F401
     except ImportError:
         print('error: the app needs Streamlit. Install it with: pip install -e ".[app]"', file=sys.stderr)
         return 1
-    script = find_root() / "app" / "dm.py"
-    cmd = [sys.executable, "-m", "streamlit", "run", str(script), "--server.port", str(args.port),
-           "--server.address", "localhost", "--browser.gatherUsageStats", "false",
-           "--client.toolbarMode", "minimal"]
-    print(f"DM view: http://localhost:{args.port}  (Ctrl+C to stop)")
-    return subprocess.call(cmd)
+    root = find_root()
+
+    def server(script: str, port: int, address: str, env: dict) -> subprocess.Popen:
+        return subprocess.Popen(
+            [sys.executable, "-m", "streamlit", "run", str(root / "app" / script), "--server.port", str(port),
+             "--server.address", address, "--server.headless", "true", "--browser.gatherUsageStats", "false",
+             "--client.toolbarMode", "minimal"], env=env)
+
+    env = dict(os.environ, DM_ROOT=str(root))
+    procs = []
+    if args.players:
+        url = f"http://{lan_ip()}:{args.player_port}"
+        env["DM_PLAYER_URL"] = url
+        procs.append(server("player.py", args.player_port, "0.0.0.0", env))
+        print(f"Player view: {url}  (players open this on their phones, same Wi-Fi)")
+    procs.append(server("dm.py", args.port, "localhost", env))
+    print(f"DM view:     http://localhost:{args.port}  (this computer only)")
+    print("Ctrl+C to stop")
+    try:
+        return max(p.wait() for p in procs)
+    except KeyboardInterrupt:
+        for p in procs:
+            p.terminate()
+        return 0
 
 
 def build() -> argparse.ArgumentParser:
@@ -424,8 +445,10 @@ def build() -> argparse.ArgumentParser:
     stt.add_argument("status", choices=["up", "down", "dead", "fled"])
     stt.set_defaults(fn=cmd_status)
 
-    ap = sub.add_parser("app", help="open the DM view in your browser")
+    ap = sub.add_parser("app", help="open the DM view; --players also serves the player view to phones")
     ap.add_argument("--port", type=int, default=8501)
+    ap.add_argument("--players", action="store_true", help="also serve the player view on the home network")
+    ap.add_argument("--player-port", type=int, default=8502)
     ap.set_defaults(fn=cmd_app)
 
     lo = sub.add_parser("lore", help="apply an approved lore delta to canon")

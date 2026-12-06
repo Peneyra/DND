@@ -14,6 +14,7 @@ from pathlib import Path
 
 from . import dice
 from .data import Repo, save_yaml
+from .locking import file_lock
 
 
 class SessionError(RuntimeError):
@@ -25,6 +26,7 @@ class Session:
         self.repo = repo
         self.cid = cid
         self.dir = repo.paths.campaign(cid) / "sessions"
+        self.lock = repo.paths.campaign(cid) / ".lock"
 
     # --- lifecycle ---
     def current(self) -> int | None:
@@ -78,21 +80,29 @@ class Session:
     def seed(self, n: int | None = None) -> str:
         return self.events(n)[0]["seed"]
 
-    def _append(self, n: int, event: dict) -> dict:
+    def _append(self, n: int, event: dict, locked: bool = False) -> dict:
         event = {"t": datetime.now(timezone.utc).isoformat(timespec="seconds"), **event}
+        if locked:
+            self._write(n, event)
+        else:
+            with file_lock(self.lock):
+                self._write(n, event)
+        return event
+
+    def _write(self, n: int, event: dict) -> None:
         with self.log_path(n).open("a", encoding="utf-8") as f:
             f.write(json.dumps(event, ensure_ascii=False) + "\n")
-        return event
 
     def log(self, event: dict) -> dict:
         return self._append(self._require_open(), event)
 
     def roll(self, expr: str, who: str | None = None, reason: str | None = None) -> dice.Roll:
         n = self._require_open()
-        index = sum(1 for e in self.events(n) if e["type"] == "roll")
-        r = dice.roll(expr, self.seed(n), index)
-        self._append(n, {"type": "roll", "index": index, "expr": expr, "total": r.total,
-                         "dice": r.dice, "kept": r.kept, "who": who, "reason": reason})
+        with file_lock(self.lock):  # taking the next index and appending must be one step
+            index = sum(1 for e in self.events(n) if e["type"] == "roll")
+            r = dice.roll(expr, self.seed(n), index)
+            self._append(n, {"type": "roll", "index": index, "expr": expr, "total": r.total,
+                             "dice": r.dice, "kept": r.kept, "who": who, "reason": reason}, locked=True)
         return r
 
     def replay(self, n: int) -> list[tuple[dict, int]]:
