@@ -23,6 +23,7 @@ from dmkit.combat import Encounter  # noqa: E402
 from dmkit.data import Repo  # noqa: E402
 from dmkit.paths import Paths  # noqa: E402
 from dmkit.session import Session  # noqa: E402
+from dmkit.story import Story, task_paragraphs  # noqa: E402
 
 CONDITIONS = ["blinded", "charmed", "deafened", "frightened", "grappled", "incapacitated", "invisible",
               "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"]
@@ -117,7 +118,28 @@ open_session = session.current() is not None
 if not open_session:
     st.warning("No session open. Start one in the sidebar to roll, run scenarios, or fight.")
 
-tab_scen, tab_combat, tab_party, tab_npcs, tab_log = st.tabs(["Scenarios", "Combat", "Party", "NPCs", "Log"])
+story = Story(repo, cid)
+tab_story, tab_scen, tab_combat, tab_party, tab_npcs, tab_log = st.tabs(
+    ["Story", "Scenarios", "Combat", "Party", "NPCs", "Log"])
+
+# ---------- story: what the players see ----------
+with tab_story:
+    st.caption("Everything posted here shows up at the top of every player's screen within a few seconds. "
+               "Push a task's text word for word from Read task on the Scenarios tab, or write your own.")
+    with st.form("tell", clear_on_submit=True):
+        told = st.text_area("Tell the table", placeholder="The lamps gutter as the door swings open...")
+        if st.form_submit_button("📣 Post to players", type="primary", disabled=not open_session):
+            act(story.post, told, ok="Posted to players")
+    posted = story.entries()
+    if posted:
+        st.markdown("**Players see** (newest first)")
+    for e in reversed(posted):
+        s1, s2 = st.columns([8, 1])
+        s1.markdown(f"`{e['t'][11:19]}` {e['text']}")
+        if s2.button("Retract", key=f"retract-{e['id']}"):
+            act(story.retract, e["id"], ok="Retracted. Players no longer see it.")
+    if open_session and not posted:
+        st.info("Nothing told yet this session.")
 
 # ---------- scenarios ----------
 with tab_scen:
@@ -142,15 +164,25 @@ with tab_scen:
                 if v.conditions and v.status != "complete":
                     st.caption(f"Trigger: {v.conditions}")
                 with st.popover("Read task", use_container_width=False):
-                    ev = t.get("events")
-                    st.markdown("**Events**")
-                    for line in (ev if isinstance(ev, list) else [ev]):
-                        st.write(line)
                     ci = t.get("completionInstructions") or {}
-                    if ci:
-                        st.markdown(f"**Done when:** {ci.get('requiredConditions')}")
-                        st.markdown("**Results**")
-                        st.write(ci.get("results"))
+                    for part, heading in (("events", "Events"), ("results", "Results")):
+                        paras = task_paragraphs(t, part)
+                        if not paras:
+                            continue
+                        h1, h2 = st.columns([3, 2])
+                        h1.markdown(f"**{heading}**")
+                        if h2.button(f"📣 Push all {part}", key=f"pushall-{sid}-{v.task}-{part}",
+                                     disabled=not open_session):
+                            act(story.post_task, sid, v.task, part,
+                                ok=f"Pushed task {v.task} {part} to players")
+                        if part == "results" and ci.get("requiredConditions"):
+                            st.markdown(f"**Done when:** {ci.get('requiredConditions')}")
+                        for i, para in enumerate(paras):
+                            p1, p2 = st.columns([6, 1])
+                            p1.write(para)
+                            if p2.button("📣", key=f"push-{sid}-{v.task}-{part}-{i}", disabled=not open_session,
+                                         help="Push this paragraph to players, word for word"):
+                                act(story.post_task, sid, v.task, part, i, ok="Pushed to players")
                 if v.status in ("ready", "needs_dm_check") and status == "active":
                     if st.button(f"Complete task {v.task}", key=f"done-{sid}-{v.task}", disabled=not open_session):
                         act(scen.complete_task, repo, cid, sid, v.task,
@@ -392,6 +424,10 @@ with tab_log:
                 line = f"🎲 {e.get('who') or ''} {e['expr']} = **{e['total']}**" + (f" · {e['reason']}" if e.get("reason") else "")
             elif kind in ("ruling", "note"):
                 line = f"📝 {kind}: {e['text']}"
+            elif kind == "story":
+                line = f"📣 told players [{e['id']}]: {e['text']}"
+            elif kind == "story_retract":
+                line = f"↩ retracted post [{e['id']}]"
             else:
                 detail = {k: v for k, v in e.items() if k not in ("t", "type")}
                 line = f"· {kind.replace('_', ' ')} {detail if detail else ''}"
