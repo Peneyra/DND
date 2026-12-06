@@ -52,6 +52,17 @@ class CombatError(RuntimeError):
     pass
 
 
+def creatures(repo: Repo) -> dict:
+    """SRD stat blocks in rules/srd/creatures.yaml, keyed by name."""
+    p = repo.paths.root / "rules" / "srd" / "creatures.yaml"
+    return load_yaml(p) if p.exists() else {}
+
+
+def _catalog(repo: Repo):
+    from .equipment import catalog
+    return catalog(str(repo.paths.root))
+
+
 def _slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
@@ -149,6 +160,8 @@ class Encounter:
     def add_pc(self, char_id: str, init: int | None = None) -> dict:
         st = self.state()
         ch = self.chars.get(char_id)
+        if any(c["kind"] == "pc" and c["ref"] == char_id for c in st["combatants"]):
+            raise CombatError(f"{ch['name']} is already in the fight")
         e = self._add(st, {"key": char_id, "name": ch["name"], "kind": "pc", "ref": char_id,
                            "init_bonus": modifier(ch["abilities"]["dex"]), "ac": ch["ac"]}, init)
         self._save(st)
@@ -160,9 +173,11 @@ class Encounter:
         stats = npc.get("stats") or npc.get("abilities") or {}
         dex, con = stats.get("dex", 10), stats.get("con", 10)
         hp = hp or estimate_hp(npc.get("classtype"), npc.get("level"), con)
+        gear = " ".join(str(v) for v in (npc.get("equipment") or {}).values())
         e = self._add(st, {"key": nid, "name": npc["name"], "kind": "npc", "ref": nid,
                            "init_bonus": modifier(dex), "hp": {"max": hp, "current": hp, "temp": 0},
-                           "ac": ac if ac is not None else estimate_ac(npc.get("equipment"), stats, npc.get("classtype"))}, init)
+                           "ac": ac if ac is not None else estimate_ac(npc.get("equipment"), stats, npc.get("classtype")),
+                           "attacks": _catalog(self.repo).weapon_attacks_from_text(gear, stats, npc.get("level"))}, init)
         self._save(st)
         return e
 
@@ -180,6 +195,37 @@ class Encounter:
                                         "ac": ac}, shared))
         self._save(st)
         return added
+
+    def add_creature(self, ckey: str, count: int = 1, init: int | None = None) -> list[dict]:
+        """A foe from the SRD list, with its own attacks."""
+        c = creatures(self.repo).get(ckey)
+        if c is None:
+            raise CombatError(f"no creature '{ckey}'; have {', '.join(creatures(self.repo))}")
+        added = self.add_group(c["name"], count, c.get("dex", 10), c["hp"], c["ac"], "creature", ckey, init)
+        st = self.state()
+        keys = {a["key"] for a in added}
+        for x in st["combatants"]:
+            if x["key"] in keys:
+                x["attacks"] = [dict(a) for a in c.get("attacks") or []]
+        self._save(st)
+        return added
+
+    def add_party(self) -> list[dict]:
+        """Everyone in the party who isn't in the fight yet, each rolling initiative."""
+        have = {c["ref"] for c in self.state()["combatants"] if c["kind"] == "pc"}
+        party = [p for p in (self.repo.campaign(self.cid).get("party") or []) if p in self.chars.ids()]
+        return [self.add_pc(p) for p in party if p not in have]
+
+    def in_fight(self, char_id: str) -> bool:
+        return self.active() and any(c["kind"] == "pc" and c["ref"] == char_id for c in self.state()["combatants"])
+
+    def attacks_of(self, c: dict) -> list[dict]:
+        """What a combatant can attack with: a PC's weapons from the sheet, anyone else's stored attacks."""
+        if c["kind"] == "pc":
+            return [{"name": a["weapon"].title(), "bonus": a["bonus"], "damage": a["damage"], "type": a["damage_type"],
+                     "two_handed": a["two_handed"], "weapon": a["weapon"], "notes": ", ".join(a["notes"])}
+                    for a in self.chars.attacks(c["ref"])]
+        return list(c.get("attacks") or [])
 
     def _resolve(self, value, label: str):
         """A list in a template means pick one. Picked with a logged session roll, so it replays."""
@@ -210,8 +256,11 @@ class Encounter:
             dex, con = stats.get("dex", 10), stats.get("con", 10)
             php = hp or estimate_hp(cls, tpl.get("level"), con)
             pac = ac if ac is not None else estimate_ac(tpl.get("equipment"), stats, cls)
+            gear = " ".join(str(v) for v in (tpl.get("equipment") or {}).values()) if isinstance(tpl.get("equipment"), dict) \
+                else str(tpl.get("equipment") or "")
             entry = {"key": _slug(label), "name": label, "kind": "template", "ref": f"{sid}:{tkey}",
-                     "init_bonus": modifier(dex), "hp": {"max": php, "current": php, "temp": 0}, "ac": pac}
+                     "init_bonus": modifier(dex), "hp": {"max": php, "current": php, "temp": 0}, "ac": pac,
+                     "attacks": _catalog(self.repo).weapon_attacks_from_text(gear, stats, tpl.get("level"))}
             if cls:
                 entry["class"] = cls
             added.append(self._add(st, entry, shared))

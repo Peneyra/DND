@@ -214,14 +214,16 @@ def test_dm_weapon_attack_form(table):
     dm("encounter", "start", "t", "--name", "Test")
     dm("encounter", "add", "t", "pc", "thym", "--init", 15)
     dm("encounter", "add", "t", "custom", "Wolf", "--hp", 11, "--ac", 13, "--dex", 15, "--init", 10)
+    dm("encounter", "next", "t")
     at = st_testing.AppTest.from_file(os.path.join(HERE, "..", "app", "dm.py"), default_timeout=30)
     at.run()
     assert not at.exception, at.exception
-    at.selectbox(key="watk-target").set_value("wolf")
-    next(b for b in at.button if b.label == "Attack with weapon").click()
+    withs = next(s for s in at.selectbox if s.label == "With")
+    assert withs.options[0].startswith("Longsword (+1, 1d8-1")             # Thym's own weapon, first
+    next(b for b in at.button if b.key == "atk-go").click()
     at.run()
     assert not at.exception, at.exception
-    assert any("Longsword:" in m.value for m in (*at.success, *at.error, *at.toast))
+    assert any("Thym (Longsword) → Wolf" in m.value for m in (*at.success, *at.error, *at.toast))
     at.toggle(key="invt-thym").set_value(True).run()
     assert not at.exception, at.exception
     assert any("Purse" in m.value for m in at.markdown)

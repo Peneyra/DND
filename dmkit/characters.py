@@ -115,12 +115,18 @@ class Characters:
         char = self.get(char_id)
         hp = char["hp"]
         hp.setdefault("temp", 0)
+        was_down = hp["current"] == 0
         if delta < 0:
             absorbed = min(hp["temp"], -delta)
             hp["temp"] -= absorbed
             hp["current"] = max(0, hp["current"] + delta + absorbed)
+            if was_down and delta + absorbed < 0:  # hit while down: a failed death save
+                ds = char.setdefault("death_saves", {"success": 0, "fail": 0})
+                ds["fail"] = min(3, ds["fail"] + 1)
         else:
             hp["current"] = min(hp["max"], hp["current"] + delta)
+            if hp["current"] > 0:
+                char.pop("death_saves", None)  # back on their feet
         self.save(char)
         session = Session(self.repo, self.cid)
         if session.current() is not None:  # HP can change between sessions too, e.g. a long rest
@@ -144,9 +150,22 @@ class Characters:
                 return a
         raise ValueError(f"{self.get(char_id)['name']} isn't carrying a {weapon}")
 
+    def spend_ammo(self, char_id: str, weapon: str) -> int | None:
+        """Use one arrow, bolt, bullet or needle for a ranged weapon. Returns what's left (None: no ammo needed)."""
+        from .equipment import AMMO
+        name = self._catalog().canon(weapon)
+        if name not in AMMO:
+            return None
+        a = self._weapon(char_id, name)
+        if not a["ammo"]:
+            raise ValueError(f"{self.get(char_id)['name']} is out of {AMMO[name]}s")
+        self.take(char_id, AMMO[name], 1)
+        return a["ammo"] - 1
+
     def attack_roll(self, char_id: str, weapon: str, mode: str | None = None):
-        """Roll to hit with a carried weapon. mode: 'adv', 'dis', or None."""
+        """Roll to hit with a carried weapon (uses one piece of ammunition). mode: 'adv', 'dis', or None."""
         a = self._weapon(char_id, weapon)
+        self.spend_ammo(char_id, weapon)
         expr = f"d20{a['bonus']:+d}" + (f" {mode}" if mode else "")
         return Session(self.repo, self.cid).roll(expr, who=self.get(char_id)["name"], reason=f"{a['weapon']} attack")
 
@@ -248,3 +267,26 @@ class Characters:
         self.save(char)
         self._log({"type": "ac", "character": char_id, "ac": char["ac"]})
         return char["ac"]
+
+    # ---------- death saves (UX review) ----------
+    def death_save(self, char_id: str):
+        """Roll a death save at 0 HP: 10+ succeeds, a 1 counts twice, a 20 brings them back with 1 HP."""
+        char = self.get(char_id)
+        if char["hp"]["current"] > 0:
+            raise ValueError(f"{char['name']} isn't at 0 HP")
+        ds = char.get("death_saves") or {"success": 0, "fail": 0}
+        if ds["success"] >= 3 or ds["fail"] >= 3:
+            raise ValueError(f"{char['name']} is already {'stable' if ds['success'] >= 3 else 'dead'}")
+        r = Session(self.repo, self.cid).roll("d20", who=char["name"], reason="death save")
+        n = r.kept[0][0]
+        if n == 20:
+            self.adjust_hp(char_id, 1)
+            return r, "back up with 1 HP"
+        ds["fail" if n < 10 else "success"] += 2 if n == 1 else 1
+        ds["fail"], ds["success"] = min(3, ds["fail"]), min(3, ds["success"])
+        char = self.get(char_id)
+        char["death_saves"] = ds
+        self.save(char)
+        state = "dead" if ds["fail"] >= 3 else "stable" if ds["success"] >= 3 else f"{ds['success']} saved, {ds['fail']} failed"
+        self._log({"type": "death_save", "character": char_id, "roll": n, "success": ds["success"], "fail": ds["fail"]})
+        return r, state

@@ -16,6 +16,8 @@ import yaml
 from .characters import modifier, proficiency_bonus
 
 COINS = ("cp", "sp", "ep", "gp", "pp")
+AMMO = {"shortbow": "arrow", "longbow": "arrow", "light crossbow": "crossbow bolt", "hand crossbow": "crossbow bolt",
+        "heavy crossbow": "crossbow bolt", "sling": "sling bullet", "blowgun": "blowgun needle"}
 CP = {"cp": 1, "sp": 10, "ep": 50, "gp": 100, "pp": 1000}
 
 
@@ -217,6 +219,23 @@ class Catalog:
         return 10 + dex + shield
 
     # ---------- attacks ----------
+    def weapon_attacks_from_text(self, text: str, stats: dict, level: int | None) -> list[dict]:
+        """Attacks for an NPC whose gear is prose: any catalog weapon named in it, proficient."""
+        t = " " + _clean(text) + " "
+        pb = proficiency_bonus(int(level or 1))
+        s, d = modifier(stats.get("str", 10)), modifier(stats.get("dex", 10))
+        out = []
+        for n, w in sorted(self.weapons.items(), key=lambda kv: -len(kv[0])):
+            if f" {n} " in t or f" {n}s " in t or f" {n}," in t or f" {n}." in t:
+                if any(n in o["name"].lower() for o in out):  # "light crossbow" already covers "crossbow"
+                    continue
+                props = w.get("properties") or []
+                mod = max(s, d) if "finesse" in props else d if w["type"] == "ranged" else s
+                dmg = f"{w['damage']}{mod:+d}" if mod and "d" in w["damage"] else w["damage"]
+                out.append({"name": nice(n), "bonus": mod + pb, "damage": dmg, "type": w["damage_type"],
+                            "notes": f"range {w['range']}" if w.get("range") else ""})
+        return out
+
     def proficient(self, char: dict, weapon: str) -> bool:
         w = self.weapons[weapon]
         profs = {_clean(p) for p in ((char.get("proficiencies") or {}).get("weapons") or [])}
@@ -251,8 +270,12 @@ class Catalog:
                 notes.append(f"range {w['range']}")
             if not prof:
                 notes.append("not proficient")
+            ammo = None
+            if n in AMMO:
+                ammo = sum(x["qty"] for x in entries(char) if self.canon(x["item"]) == AMMO[n])
+                notes.append(f"{ammo} {AMMO[n]}{'s' if ammo != 1 else ''} left")
             out.append({"weapon": n, "bonus": bonus, "damage": dmg_expr, "damage_type": w["damage_type"],
-                        "two_handed": two, "notes": notes, "qty": e["qty"]})
+                        "two_handed": two, "notes": notes, "qty": e["qty"], "ammo": ammo})
         return out
 
 
