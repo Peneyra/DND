@@ -56,7 +56,7 @@ def test_not_started_scenarios_have_a_visible_start(camp):
 
 def test_presence(camp):
     assert who_is_here(Repo(), "t") == []
-    touch(Repo(), "t", "Thym")
+    touch(Repo(), "t", "thym", "Thym", "seat-a")
     assert who_is_here(Repo(), "t") == ["Thym"]
     p = Repo().paths.campaign("t") / ".presence" / "thym"
     old = time.time() - 60

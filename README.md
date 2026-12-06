@@ -71,7 +71,7 @@ They can roll checks, saves, weapon attacks and damage, and dice for their own c
 
 Players don't see scenarios (unless you push a task's text to them), the DM's rolls, monster hit points (only healthy, bloodied, down, dead or fled), or a canon NPC's name until you click "Reveal name" on the Combat tab. They can't change anything except their own rolls, inventory and coins.
 
-There's no login. Anyone on your Wi-Fi with the link can open any character, which is fine at a home table. Your computer may ask once whether to allow incoming connections for Python; allow it, or phones can't connect.
+There's no login, but each screen holds the character it's playing: while a character is open on one phone, other screens can't pick it (it frees up 30 seconds after that page closes, or at once with Switch character). Your computer may ask once whether to allow incoming connections for Python; allow it, or phones can't connect.
 
 ## The DM tool (`dm`)
 

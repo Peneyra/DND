@@ -24,7 +24,7 @@ from dmkit.data import Repo  # noqa: E402
 from dmkit.paths import Paths  # noqa: E402
 from dmkit.session import Session  # noqa: E402
 from dmkit.story import Story  # noqa: E402
-from dmkit.presence import touch  # noqa: E402
+from dmkit.presence import new_seat, release, taken_by_others, touch  # noqa: E402
 from dmkit.equipment import nice  # noqa: E402
 
 REFRESH_SECONDS = 3
@@ -66,32 +66,54 @@ def live_campaign_banner():
         return
     st.warning(f"No game is running in **{cid}**. Your DM's game is in **{others[0]}**.")
     if st.button(f"Switch to {others[0]}", key="switch-live"):
+        keep = st.query_params.get("seat")
         st.query_params.clear()
         st.query_params["campaign"] = others[0]
+        if keep:
+            st.query_params["seat"] = keep
         st.rerun()
 
 
 live_campaign_banner()
 chars = Characters(repo, cid)
 party = [c for c in (repo.campaign(cid).get("party") or []) if c in chars.ids()]
+# this screen's seat: kept in the URL so a refresh still counts as the same screen
+if not qp.get("seat"):
+    st.query_params["seat"] = new_seat()
+seat = st.query_params["seat"]
+taken = taken_by_others(repo, cid, seat)
 char_id = qp.get("char") if qp.get("char") in party else None
+if char_id and char_id in taken:
+    st.warning(f"{chars.get(char_id)['name']} is already being played on another screen. Pick your own character.")
+    char_id = None
 if char_id is None:
     for kind, text in st.session_state.pop("flash", []):
         getattr(st, kind)(text)
     st.title("Who are you playing?")
-    if party:
-        names = {chars.get(c)["name"]: c for c in party}
+    free = [c for c in party if c not in taken]
+    if free:
+        names = {chars.get(c)["name"]: c for c in free}
 
         def who(n):
             ch = chars.get(names[n])
             return f"**{n}** · {nice(ch['race'])} {nice(ch['class'])} {ch['level']} · played by {ch['player']}"
         pick = st.radio("Character", list(names), label_visibility="collapsed", format_func=who)
         if st.button("This is me", type="primary"):
-            st.query_params.update({"campaign": cid, "char": names[pick]})
+            if names[pick] in taken_by_others(repo, cid, seat):  # someone took it a moment ago
+                flash("error", f"{pick} was just picked on another screen.")
+            else:
+                touch(repo, cid, names[pick], pick, seat)
+                st.query_params.update({"campaign": cid, "char": names[pick], "seat": seat})
             st.rerun()
+    elif party:
+        st.info("Every character here is being played on another screen. Make your own below.")
     else:
         st.info("No characters in this campaign yet. Make one below, or ask your DM.")
-    with st.expander("Make a new character", expanded=not party):
+    if taken & set(party):
+        st.caption("Being played on other screens: " + ", ".join(chars.get(c)["name"] for c in party if c in taken))
+    # stays open while you're building, even if someone else finishes a character meanwhile
+    building = any(v for k, v in st.session_state.items() if str(k) in ("pbuild-name", "pbuild-player"))
+    with st.expander("Make a new character", expanded=not free or building, key="pbuild-box"):
         import builder_ui
         builder_ui.render(repo, cid, key="pbuild")
     st.stop()
@@ -107,7 +129,7 @@ def flash(kind, text):
 @st.fragment(run_every=REFRESH_SECONDS)
 def live_sheet():
     c = chars.get(char_id)
-    touch(repo, cid, c["name"])  # lets the DM see this screen is open
+    touch(repo, cid, char_id, c["name"], seat)  # holds this character for this screen; the DM sees it's open
     hp = c["hp"]
     st.title(c["name"])
     st.caption(f"{c['race']} {c['class']} {c['level']} · played by {c['player']}")
@@ -300,5 +322,7 @@ if c.get("backstory"):
         st.write(c["backstory"])
 
 if st.button("Switch character"):
+    release(repo, cid, char_id, seat)  # free this character for someone else straight away
     st.query_params.clear()
+    st.query_params.update({"campaign": cid, "seat": seat})
     st.rerun()
