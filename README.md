@@ -20,6 +20,23 @@ webapp/         Streamlit prototype for Mode 2 (character creation, DM editor, i
 legacy/         Original ChatGPT-era files, kept for reference
 ```
 
+## The DM view (browser)
+
+```
+pip install -e ".[app]"
+dm app                    # opens http://localhost:8501
+```
+
+Pick a campaign in the sidebar, start a session, and run the game from five tabs:
+
+- **Scenarios:** start scenarios, read each task, complete ready tasks, set DM flags and other flags
+- **Combat:** start an encounter, add party members, canon NPCs, scenario templates or custom creatures, step through turns, roll attacks, apply damage and conditions
+- **Party:** each character's hit points, armor class and scores, with one-click checks and saves
+- **NPCs:** this campaign's status for each canon NPC
+- **Log:** the session's rolls and events, plus rulings and notes
+
+The sidebar also has a dice roller. The chat campaign is hidden unless you tick "Show chat campaigns". Everything goes through `dmkit`, so the app and the command line always agree, and every roll is logged and replayable.
+
 ## The DM tool (`dm`)
 
 ```
