@@ -328,9 +328,9 @@ with tab_party:
                 act(chars.adjust_hp, char_id, int(amt), ok=f"{c['name']} HP {'+' if amt > 0 else ''}{int(amt)}")
     st.markdown("**Add a character**")
     rules_now = camp.get("rules") or {}
-    from dmkit.builder import METHODS
+    from dmkit.builder import DEFAULT_METHOD, METHODS
     methods = list(METHODS)
-    cur_m = rules_now.get("ability_method", "house-72")
+    cur_m = rules_now.get("ability_method", DEFAULT_METHOD)
     new_m = st.selectbox("Ability score method for this campaign", methods, index=methods.index(cur_m),
                          format_func=lambda m: f"{m}: {METHODS[m]}", key="ability-method")
     if new_m != cur_m:

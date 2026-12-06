@@ -7,14 +7,14 @@ from __future__ import annotations
 
 import streamlit as st
 
-from dmkit.builder import METHODS, POINT_COST, BuildError, Rules, slug
+from dmkit.builder import DEFAULT_METHOD, METHODS, POINT_COST, BuildError, Rules, slug
 from dmkit.characters import ABILITIES, Characters, modifier
 
 ALIGNMENTS = ["lawful good", "neutral good", "chaotic good", "lawful neutral", "true neutral",
               "chaotic neutral", "lawful evil", "neutral evil", "chaotic evil"]
 DEFAULTS = {
     "house-72": {"str": 12, "dex": 12, "con": 12, "int": 12, "wis": 12, "cha": 12},
-    "point-buy": {"str": 13, "dex": 13, "con": 13, "int": 12, "wis": 12, "cha": 12},
+    "point-buy": {"str": 8, "dex": 8, "con": 8, "int": 8, "wis": 8, "cha": 8},
     "standard-array": {"str": 15, "dex": 14, "con": 13, "int": 12, "wis": 10, "cha": 8},
     "rolled": {"str": 10, "dex": 10, "con": 10, "int": 10, "wis": 10, "cha": 10},
 }
@@ -25,8 +25,10 @@ def _score_status(method: str, base: dict) -> str:
     if method == "house-72":
         return f"Total {sum(vals)} of 72"
     if method == "point-buy":
-        spent = sum(POINT_COST.get(v, 99) for v in vals)
-        return f"Points {spent if spent < 99 else '?'} of 27"
+        if any(v not in POINT_COST for v in vals):
+            return "Point buy scores go from 8 to 15 (before race bonuses)"
+        spent = sum(POINT_COST[v] for v in vals)
+        return f"Points spent: {spent} of 27 · {27 - spent} left · costs: 9→1, 10→2, 11→3, 12→4, 13→5, 14→7, 15→9"
     if method == "standard-array":
         return "Use 15, 14, 13, 12, 10 and 8 once each"
     return "Scores rolled at the table"
@@ -34,7 +36,7 @@ def _score_status(method: str, base: dict) -> str:
 
 def render(repo, cid: str, key: str = "build", fixed_player: str | None = None) -> None:
     rules = Rules(repo.paths.root)
-    method = (repo.campaign(cid).get("rules") or {}).get("ability_method", "house-72")
+    method = (repo.campaign(cid).get("rules") or {}).get("ability_method", DEFAULT_METHOD)
     k = lambda name: f"{key}-{name}"  # noqa: E731
 
     # one row per pair, so the fields stay in order when a phone stacks the columns
