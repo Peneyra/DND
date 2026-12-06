@@ -70,7 +70,11 @@ with st.sidebar:
     campaigns = [c for c in repo.campaign_ids() if show_chat or repo.campaign(c).get("mode") != "chat"]
     if not campaigns:
         st.info("No campaigns yet. Create one below.")
-    cid = st.selectbox("Campaign", campaigns, key="campaign") if campaigns else None
+    live = repo.live_campaign_ids(campaigns)
+    if "campaign" not in st.session_state and live:  # first load: open the game that's running
+        st.session_state["campaign"] = live[0]
+    cid = st.selectbox("Campaign", campaigns, key="campaign",
+                       format_func=lambda c: f"{c} · live" if c in live else c) if campaigns else None
 
     with st.expander("New campaign"):
         new_id = st.text_input("ID", placeholder="thursday-group")

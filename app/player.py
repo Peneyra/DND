@@ -40,9 +40,35 @@ campaigns = table_campaigns()
 if not campaigns:
     st.info("No campaigns yet. Ask your DM to create one.")
     st.stop()
+live = repo.live_campaign_ids(campaigns)
 cid = qp.get("campaign") if qp.get("campaign") in campaigns else None
 if cid is None:
-    cid = campaigns[0] if len(campaigns) == 1 else st.selectbox("Campaign", campaigns)
+    # Default to the game that's actually running, so players land where the DM is.
+    default = campaigns.index(live[0]) if live else 0
+    cid = campaigns[0] if len(campaigns) == 1 else st.selectbox(
+        "Campaign", campaigns, index=default, format_func=lambda c: f"{c} · live" if c in live else c)
+
+
+@st.fragment(run_every=REFRESH_SECONDS)
+def live_campaign_banner():
+    """Say which campaign is live, and offer a switch when this one isn't."""
+    now_live = repo.live_campaign_ids(table_campaigns())
+    n = repo.campaign(cid).get("current_session")
+    if n is not None:
+        st.caption(f"Campaign **{cid}** · session {n} live")
+        return
+    others = [c for c in now_live if c != cid]
+    if not others:
+        st.caption(f"Campaign **{cid}** · no session running yet")
+        return
+    st.warning(f"No game is running in **{cid}**. Your DM's game is in **{others[0]}**.")
+    if st.button(f"Switch to {others[0]}", key="switch-live"):
+        st.query_params.clear()
+        st.query_params["campaign"] = others[0]
+        st.rerun()
+
+
+live_campaign_banner()
 chars = Characters(repo, cid)
 party = [c for c in (repo.campaign(cid).get("party") or []) if c in chars.ids()]
 char_id = qp.get("char") if qp.get("char") in party else None
