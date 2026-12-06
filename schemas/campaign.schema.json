@@ -109,6 +109,9 @@
         }
       },
       "description": "Table rules for this campaign"
+    },
+    "archived": {
+      "type": "boolean"
     }
   }
 }

@@ -54,7 +54,12 @@ class Session:
         self._append(n, {"type": "session_start", "seed": seed})
         return n
 
-    def end(self) -> Path:
+    def end(self, story: str | None = None, threads: list[str] | None = None,
+            lore: list[dict] | None = None) -> Path:
+        """Close the session and write its summary and lore delta.
+
+        story and threads fill in the summary; lore is a list of proposed canon changes
+        ({kind, target, summary}) for the DM to approve later."""
         n = self._require_open()
         self._append(n, {"type": "session_end"})
         camp = self.repo.campaign(self.cid)
@@ -62,11 +67,18 @@ class Session:
         self.repo.save_campaign(camp)
         summary = self.dir / f"{n:04d}.md"
         if not summary.exists():
-            summary.write_text(self._summary_template(n), encoding="utf-8")
+            text = self._summary_template(n)
+            if story:
+                text = text.replace("_Write the story here._", story.strip())
+            if threads:
+                text = text.replace("## Open threads\n\n- \n", "## Open threads\n\n" + "".join(f"- {t}\n" for t in threads))
+            summary.write_text(text, encoding="utf-8")
         delta = self.repo.paths.campaign(self.cid) / "lore-deltas" / f"{n:04d}.yaml"
         if not delta.exists():
+            changes = [{"kind": x["kind"], "target": x["target"], "summary": x["summary"]}
+                       for x in lore or [] if x.get("summary", "").strip()]
             save_yaml({"source": f"campaigns/{self.cid}/sessions/{n:04d}.md", "status": "proposed",
-                       "changes": []}, delta, "Lore delta: fill in changes, then set status to approved")
+                       "changes": changes}, delta, "Lore delta: check the changes, then set status to approved")
         return summary
 
     # --- events ---
@@ -92,6 +104,11 @@ class Session:
     def _write(self, n: int, event: dict) -> None:
         with self.log_path(n).open("a", encoding="utf-8") as f:
             f.write(json.dumps(event, ensure_ascii=False) + "\n")
+        try:  # keep the plain-text table snapshot current; never let it break the game
+            from .status import write
+            write(self.repo, self.cid)
+        except Exception:
+            pass
 
     def log(self, event: dict) -> dict:
         return self._append(self._require_open(), event)
@@ -199,6 +216,13 @@ def describe(e: dict) -> str:
         return f"{who} took a {e['kind']} rest" + (f", healing {e['healed']}" if e.get("healed") else "")
     if t == "level_up":
         return f"⬆️ {who} reached level {e['level']} (+{e['hp']} HP)"
+    if t == "award":
+        return f"🏆 Award: {e.get('xp_each', 0)} XP each" + (
+            ", " + ", ".join(f"{n} {c}" for c, n in (e.get("coins_each") or {}).items()) + " each" if e.get("coins_each") else "")
+    if t == "equip":
+        return f"{who} {'put on' if e.get('on') else 'took off'} {e['item']}"
+    if t == "temp_hp":
+        return f"{who} has {e['temp']} temporary HP"
     if t == "ac":
         return f"{who}'s AC is now {e['ac']}"
     detail = ", ".join(f"{k} {v}" for k, v in e.items() if k not in ("t", "type"))

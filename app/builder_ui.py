@@ -164,98 +164,108 @@ def render(repo, cid: str, key: str = "build", fixed_player: str | None = None) 
     method = (repo.campaign(cid).get("rules") or {}).get("ability_method", DEFAULT_METHOD)
     k = lambda name: f"{key}-{name}"  # noqa: E731
 
-    # one row per pair, so the fields stay in order when a phone stacks the columns
-    r1 = st.columns(2)
-    name = r1[0].text_input("Character name", key=k("name"))
-    player = fixed_player or r1[1].text_input("Player", key=k("player"))
-    r2 = st.columns(2)
-    race = r2[0].selectbox("Race", list(rules.races), key=k("race"), format_func=nice)
-    cls = r2[1].selectbox("Class", list(rules.classes), key=k("class"), format_func=nice)
-    r3 = st.columns(2)
-    bg = r3[0].selectbox("Background", list(rules.backgrounds), key=k("bg"), format_func=nice)
-    alignment = r3[1].selectbox("Alignment", ALIGNMENTS, index=4, key=k("align"), format_func=nice)
-    # A toggle, not an expander: the builder itself sits inside an expander on the player
-    # view, and older Streamlit versions don't allow an expander inside an expander.
-    if st.toggle(f"Read about {nice(race)}, {nice(cls)} and {nice(bg)}", key=k("about")):
-        with st.container(border=True):
-            about(rules, race, cls, bg)
+    # four steps as tabs: everything stays filled in while you move between them
+    t_who, t_scores, t_choices, t_review = st.tabs(["1 · Who", "2 · Ability scores", "3 · Choices and gear",
+                                                     "4 · Review and create"], key=k("steps"))
+    with t_who:
+        # one row per pair, so the fields stay in order when a phone stacks the columns
+        r1 = st.columns(2)
+        name = r1[0].text_input("Character name", key=k("name"))
+        player = fixed_player or r1[1].text_input("Player", key=k("player"))
+        r2 = st.columns(2)
+        race = r2[0].selectbox("Race", list(rules.races), key=k("race"), format_func=nice)
+        cls = r2[1].selectbox("Class", list(rules.classes), key=k("class"), format_func=nice)
+        r3 = st.columns(2)
+        bg = r3[0].selectbox("Background", list(rules.backgrounds), key=k("bg"), format_func=nice)
+        alignment = r3[1].selectbox("Alignment", ALIGNMENTS, index=4, key=k("align"), format_func=nice)
+        # A toggle, not an expander: the builder itself sits inside an expander on the player
+        # view, and older Streamlit versions don't allow an expander inside an expander.
+        if st.toggle(f"Read about {nice(race)}, {nice(cls)} and {nice(bg)}", key=k("about")):
+            with st.container(border=True):
+                about(rules, race, cls, bg)
 
-    st.markdown(f"**Ability scores** · {METHODS[method]}")
-    sig = f"{race}|{cls}|{bg}"  # choice widgets reset when the combination changes
-    plan_choices = rules.choices(race, cls, bg)
-    bonus_choice = next((c for c in plan_choices if c.kind == "ability"), None)
-    picks = {}
-    if bonus_choice:
-        picks[bonus_choice.id] = _multi(bonus_choice, k(f"{sig}-{bonus_choice.id}"), str.upper)
-    race_bonus = dict((rules.races[race].get("abilities") or {}))
-    for a in picks.get("ability-bonus", []):
-        race_bonus[a] = race_bonus.get(a, 0) + (rules.races[race].get("ability choices") or {}).get("amount", 0)
-    base = scores_editor(method, k, race_bonus)
-    scores = rules.final_scores(race, base, picks.get("ability-bonus"))
+        st.caption("Next: the Ability scores tab.")
+    with t_scores:
+        st.markdown(f"**Ability scores** · {METHODS[method]}")
+        sig = f"{race}|{cls}|{bg}"  # choice widgets reset when the combination changes
+        plan_choices = rules.choices(race, cls, bg)
+        bonus_choice = next((c for c in plan_choices if c.kind == "ability"), None)
+        picks = {}
+        if bonus_choice:
+            picks[bonus_choice.id] = _multi(bonus_choice, k(f"{sig}-{bonus_choice.id}"), str.upper)
+        race_bonus = dict((rules.races[race].get("abilities") or {}))
+        for a in picks.get("ability-bonus", []):
+            race_bonus[a] = race_bonus.get(a, 0) + (rules.races[race].get("ability choices") or {}).get("amount", 0)
+        base = scores_editor(method, k, race_bonus)
+        scores = rules.final_scores(race, base, picks.get("ability-bonus"))
 
-    choices = [c for c in rules.choices(race, cls, bg, scores) if c.kind != "ability"]
-    if choices:
-        st.markdown("**Choices**")
+        st.caption("Next: the Choices and gear tab.")
+    with t_choices:
+        choices = [c for c in rules.choices(race, cls, bg, scores) if c.kind != "ability"]
+        if choices:
+            st.markdown("**Choices**")
 
-    def fmt_for(ch):
-        if ch.kind in ("gear", "equipment"):
-            return cat.label
-        if ch.kind == "language":
-            return str
-        return nice
+        def fmt_for(ch):
+            if ch.kind in ("gear", "equipment"):
+                return cat.label
+            if ch.kind == "language":
+                return str
+            return nice
 
-    def ask(ch, wkey):
-        fmt = fmt_for(ch)
-        if ch.count == 1:
-            v = st.selectbox(ch.label, [None] + list(ch.options), key=wkey,
-                             format_func=lambda o, fmt=fmt: "Choose one" if o is None else fmt(o))
-            picks[ch.id] = [v] if v is not None else []
-        else:
-            picks[ch.id] = _multi(ch, f"{wkey}-{ch.count}", fmt)
+        def ask(ch, wkey):
+            fmt = fmt_for(ch)
+            if ch.count == 1:
+                v = st.selectbox(ch.label, [None] + list(ch.options), key=wkey,
+                                 format_func=lambda o, fmt=fmt: "Choose one" if o is None else fmt(o))
+                picks[ch.id] = [v] if v is not None else []
+            else:
+                picks[ch.id] = _multi(ch, f"{wkey}-{ch.count}", fmt)
 
-    for ch in choices:
-        ask(ch, k(f"{sig}-{ch.id}"))
-        # "martial weapon and shield" and the like open a second pick right below
-        if ch.kind in ("equipment", "subclass") and picks[ch.id]:
-            if ch.kind == "subclass":
-                about_sub = rules.subclass_data(cls, picks[ch.id][0])
-                for fname, ftext in (about_sub.get("features") or {}).items():
-                    st.caption(f"**{fname}.** {ftext}")
-            for sub in rules.subchoices(ch, picks[ch.id][0], cls):
-                ask(sub, k(f"{sig}-{sub.id}-{slug(picks[ch.id][0])}"))
+        for ch in choices:
+            ask(ch, k(f"{sig}-{ch.id}"))
+            # "martial weapon and shield" and the like open a second pick right below
+            if ch.kind in ("equipment", "subclass") and picks[ch.id]:
+                if ch.kind == "subclass":
+                    about_sub = rules.subclass_data(cls, picks[ch.id][0])
+                    for fname, ftext in (about_sub.get("features") or {}).items():
+                        st.caption(f"**{fname}.** {ftext}")
+                for sub in rules.subchoices(ch, picks[ch.id][0], cls):
+                    ask(sub, k(f"{sig}-{sub.id}-{slug(picks[ch.id][0])}"))
 
-    spec = {"name": name, "player": player, "race": race, "class": cls, "background": bg,
-            "alignment": alignment, "method": method, "base": base, "picks": picks,
-            "id": slug(name) if name else None}
-    try:
-        sheet = rules.build(spec)
-        problems = []
-    except BuildError as e:
-        sheet, problems = None, e.problems
-
-    if sheet:
-        st.success(f"Ready: {sheet['name']}, {nice(sheet['race'])} {nice(sheet['class'])} · HP {sheet['hp']['max']} · "
-                   f"AC {sheet['ac']} · speed {sheet['speed']} ft")
-        with st.container(border=True):  # a preview of the sheet before it's saved
-            st.markdown("   ".join(f"**{a.upper()}** {v} ({modifier(v):+d})" for a, v in sheet["abilities"].items()))
-            st.caption("Skills: " + ", ".join(nice(s) for s in sheet["proficiencies"]["skills"]))
-            for a in cat.attacks(sheet):
-                st.caption(f"{nice(a['weapon'])}: {a['bonus']:+d} to hit, {a['damage']} {a['damage_type']}")
-            gear = [e["item"] + (f" x{e['qty']}" if e["qty"] > 1 else "") for e in sheet["inventory"]]
-            st.caption("Gear: " + ", ".join(gear))
-            if sheet.get("spells"):
-                st.caption("Spells: " + ", ".join(nice(x) for x in sheet["spells"]))
-    else:
-        st.info("Still needed:\n" + "\n".join(f"- {p}" for p in problems))
-    if st.button("Create character", type="primary", disabled=sheet is None, key=k("create")):
+        st.caption("Next: the Review and create tab.")
+    with t_review:
+        spec = {"name": name, "player": player, "race": race, "class": cls, "background": bg,
+                "alignment": alignment, "method": method, "base": base, "picks": picks,
+                "id": slug(name) if name else None}
         try:
-            Characters(repo, cid).add(sheet)
-            st.session_state.setdefault("flash", []).append(("success", f"Created {sheet['name']}"))
-            for wk in [x for x in st.session_state if str(x).startswith(f"{key}-")]:
-                del st.session_state[wk]
-        except Exception as e:
-            st.session_state.setdefault("flash", []).append(("error", str(e)))
-        st.rerun()
+            sheet = rules.build(spec)
+            problems = []
+        except BuildError as e:
+            sheet, problems = None, e.problems
+
+        if sheet:
+            st.success(f"Ready: {sheet['name']}, {nice(sheet['race'])} {nice(sheet['class'])} · HP {sheet['hp']['max']} · "
+                       f"AC {sheet['ac']} · speed {sheet['speed']} ft")
+            with st.container(border=True):  # a preview of the sheet before it's saved
+                st.markdown("   ".join(f"**{a.upper()}** {v} ({modifier(v):+d})" for a, v in sheet["abilities"].items()))
+                st.caption("Skills: " + ", ".join(nice(s) for s in sheet["proficiencies"]["skills"]))
+                for a in cat.attacks(sheet):
+                    st.caption(f"{nice(a['weapon'])}: {a['bonus']:+d} to hit, {a['damage']} {a['damage_type']}")
+                gear = [e["item"] + (f" x{e['qty']}" if e["qty"] > 1 else "") for e in sheet["inventory"]]
+                st.caption("Gear: " + ", ".join(gear))
+                if sheet.get("spells"):
+                    st.caption("Spells: " + ", ".join(nice(x) for x in sheet["spells"]))
+        else:
+            st.info("Still needed:\n" + "\n".join(f"- {p}" for p in problems))
+        if st.button("Create character", type="primary", disabled=sheet is None, key=k("create")):
+            try:
+                Characters(repo, cid).add(sheet)
+                st.session_state.setdefault("flash", []).append(("success", f"Created {sheet['name']}"))
+                for wk in [x for x in st.session_state if str(x).startswith(f"{key}-")]:
+                    del st.session_state[wk]
+            except Exception as e:
+                st.session_state.setdefault("flash", []).append(("error", str(e)))
+            st.rerun()
 
 
 def _multi(ch, wkey: str, fmt) -> list:

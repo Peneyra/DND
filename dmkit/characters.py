@@ -404,3 +404,34 @@ class Characters:
         self.save(c)
         self._log({"type": "temp_hp", "character": char_id, "temp": c["hp"]["temp"]})
         return c["hp"]
+
+    # ---------- housekeeping (UX review) ----------
+    def edit(self, char_id: str, name: str | None = None, player: str | None = None, backstory: str | None = None) -> dict:
+        c = self.get(char_id)
+        if name:
+            c["name"] = name.strip()
+        if player:
+            c["player"] = player.strip()
+        if backstory is not None:
+            c["backstory"] = backstory
+        self.save(c)
+        return c
+
+    def retire(self, char_id: str, on: bool = True) -> None:
+        """Take a character out of the party without deleting them."""
+        camp = self.repo.campaign(self.cid)
+        party = [p for p in camp.get("party") or [] if p != char_id]
+        if not on:
+            party.append(char_id)
+        camp["party"] = party
+        self.repo.save_campaign(camp)
+
+    def delete(self, char_id: str) -> None:
+        self.get(char_id)
+        (self.dir / f"{char_id}.yaml").unlink()
+        self.retire(char_id)
+
+
+def passive(char: dict, skill: str) -> int:
+    """Passive score: 10 + the skill's check bonus."""
+    return 10 + check_bonus(char, skill)[0]

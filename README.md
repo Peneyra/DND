@@ -48,8 +48,8 @@ Pick a campaign in the sidebar (it opens on the one with a live session, marked 
 - **Scenarios:** start scenarios, read each task, push a task's events or results to players word for word (📣 per paragraph, or all at once), complete ready tasks, set DM flags and other flags
 - **Combat:** a "Weapon attack" form that takes a party member's bonus and damage from their sheet; start an encounter, add party members, canon NPCs, scenario templates or custom creatures, step through turns, roll attacks, apply damage and conditions
 - **Party:** each character's hit points, armor class and scores, with one-click checks and saves; their weapons with attack bonus and damage; inventory and money (add, buy at the listed price, remove, receive and pay coins, recalculate AC after an armor change); build new characters from the Player's Handbook, and set the campaign's ability score method
-- **NPCs:** this campaign's status for each canon NPC
-- **Log:** the session's rolls and events, plus rulings and notes
+- **NPCs:** the canon NPCs the party has met (or all of them), each with appearance, backstory, routine, relationships and this campaign's status
+- **Log:** the session's rolls and events in plain sentences, plus rulings and notes
 
 The sidebar also has a dice roller. The chat campaign is hidden unless you tick "Show chat campaigns". Everything goes through `dmkit`, so the app and the command line always agree, and every roll is logged and replayable.
 
@@ -139,3 +139,11 @@ Each campaign picks an ability score method (DM view, Party tab):
 - `house-72`: the old app's house rule, each score 8 to 18 adding up to exactly 72
 
 From the command line: `dm build options --race half-elf --class rogue --background criminal` lists the choices, and `dm build character <campaign> <file.yaml>` builds from a file.
+
+## Housekeeping and end of session
+
+- **Campaign settings** (sidebar): rename, archive (hide) or delete a campaign.
+- **Party tab:** the party at a glance (HP, AC, passive Perception, Insight and Investigation, XP), a long rest for everyone, and **Award XP or loot** split evenly. Each character opens to checks, attacks, spells, features, rests, level up, inventory, and **Edit, retire, copy or delete** (copy moves a character into another campaign, including the chat campaign).
+- **End session** first asks what happened, the open threads, and up to three lore changes to propose. They go into the session summary and the lore delta.
+- **Read-aloud text:** a scenario task can have `read_aloud` (text written for players). The task panel shows it first, and its 📣 pushes that instead of the DM's notes.
+- **Table status file:** `campaigns/<id>/table-status.md` is rewritten on every event with the session, party HP, any fight, recent story and log. It isn't in git. If Claude can read this folder, it can follow the table without the browser.
