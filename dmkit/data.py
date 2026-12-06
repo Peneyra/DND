@@ -80,6 +80,11 @@ class Repo:
         return sorted(p.name for p in self.paths.campaigns.iterdir()
                       if p.is_dir() and not p.name.startswith("_") and (p / "campaign.yaml").exists())
 
+    def live_campaign_ids(self, among: list[str] | None = None) -> list[str]:
+        """Campaigns with a session open right now, in list order."""
+        ids = self.campaign_ids() if among is None else among
+        return [c for c in ids if self.campaign(c).get("current_session") is not None]
+
 
     def new_campaign(self, cid: str, mode: str = "table", dm: str | None = None) -> dict:
         import re

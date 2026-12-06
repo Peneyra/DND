@@ -28,7 +28,7 @@ pip install -e ".[app]"
 dm app                    # opens http://localhost:8501
 ```
 
-Pick a campaign in the sidebar, start a session, and run the game from six tabs:
+Pick a campaign in the sidebar (it opens on the one with a live session, marked "· live"), start a session, and run the game from six tabs:
 
 - **Story:** post narration to every player's screen, see what they currently see, and retract a post
 - **Scenarios:** start scenarios, read each task, push a task's events or results to players word for word (📣 per paragraph, or all at once), complete ready tasks, set DM flags and other flags
@@ -45,7 +45,7 @@ The sidebar also has a dice roller. The chat campaign is hidden unless you tick 
 dm app --players
 ```
 
-This starts the DM view on `localhost:8501` (your computer only) and the player view on port 8502 of your home network. The terminal and the DM view's sidebar both show the link, like `http://192.168.1.20:8502`. Players open it on a phone on the same Wi-Fi, pick their character once, and can bookmark the page.
+This starts the DM view on `localhost:8501` (your computer only) and the player view on port 8502 of your home network. The terminal and the DM view's sidebar both show the link, like `http://192.168.1.20:8502`. Players open it on a phone on the same Wi-Fi, pick their character once, and can bookmark the page. It opens on the campaign with a live session, shows which campaign and session they're in, and if they're in a campaign with no game running while another has one, it says so and offers a "Switch to" button.
 
 Players see:
 - the story you've posted, newest on top
