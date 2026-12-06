@@ -24,6 +24,8 @@ from dmkit.data import Repo  # noqa: E402
 from dmkit.paths import Paths  # noqa: E402
 from dmkit.session import Session  # noqa: E402
 from dmkit.story import Story  # noqa: E402
+from dmkit.presence import touch  # noqa: E402
+from dmkit.equipment import nice  # noqa: E402
 
 REFRESH_SECONDS = 3
 
@@ -79,7 +81,11 @@ if char_id is None:
     st.title("Who are you playing?")
     if party:
         names = {chars.get(c)["name"]: c for c in party}
-        pick = st.radio("Character", list(names), label_visibility="collapsed")
+
+        def who(n):
+            ch = chars.get(names[n])
+            return f"**{n}** · {nice(ch['race'])} {nice(ch['class'])} {ch['level']} · played by {ch['player']}"
+        pick = st.radio("Character", list(names), label_visibility="collapsed", format_func=who)
         if st.button("This is me", type="primary"):
             st.query_params.update({"campaign": cid, "char": names[pick]})
             st.rerun()
@@ -101,6 +107,7 @@ def flash(kind, text):
 @st.fragment(run_every=REFRESH_SECONDS)
 def live_sheet():
     c = chars.get(char_id)
+    touch(repo, cid, c["name"])  # lets the DM see this screen is open
     hp = c["hp"]
     st.title(c["name"])
     st.caption(f"{c['race']} {c['class']} {c['level']} · played by {c['player']}")

@@ -149,7 +149,7 @@ def cmd_tell(args) -> int:
             raise ValueError("--task needs --scenario")
         posts = story.post_task(args.scenario, args.task, args.part, args.line)
     elif args.text:
-        posts = [story.post(args.text)]
+        posts = [story.post(" ".join(args.text))]
     else:
         raise ValueError("give text to tell, or --scenario and --task")
     for e in posts:
@@ -420,7 +420,7 @@ def cmd_app(args) -> int:
         return subprocess.Popen(
             [sys.executable, "-m", "streamlit", "run", str(root / "app" / script), "--server.port", str(port),
              "--server.address", address, "--server.headless", "true", "--browser.gatherUsageStats", "false",
-             "--client.toolbarMode", "minimal"], env=env)
+             "--client.toolbarMode", "viewer"], env=env)
 
     env = dict(os.environ, DM_ROOT=str(root))
     procs = []
@@ -429,6 +429,11 @@ def cmd_app(args) -> int:
         env["DM_PLAYER_URL"] = url
         procs.append(server("player.py", args.player_port, "0.0.0.0", env))
         print(f"Player view: {url}  (players open this on their phones, same Wi-Fi)")
+        try:  # a QR code in the terminal saves typing the address
+            import segno
+            segno.make(url).terminal(compact=True)
+        except Exception:
+            pass
     procs.append(server("dm.py", args.port, "localhost", env))
     print(f"DM view:     http://localhost:{args.port}  (this computer only)")
     print("Ctrl+C to stop")
@@ -501,7 +506,7 @@ def build() -> argparse.ArgumentParser:
 
     te = sub.add_parser("tell", help="post to the players' story feed: your own text, or a task's text verbatim")
     te.add_argument("campaign")
-    te.add_argument("text", nargs="?")
+    te.add_argument("text", nargs="*", help="the rest of the line; quotes are optional")
     te.add_argument("--scenario", type=int)
     te.add_argument("--task", type=int)
     te.add_argument("--part", choices=PARTS, default="events")
@@ -632,7 +637,21 @@ def build() -> argparse.ArgumentParser:
     return p
 
 
+COMMON = """Common commands:
+  dm app --players                  start the DM view and the player view
+  dm campaign new <name>            make a campaign
+  dm session start <campaign>       open a session (rolling starts)
+  dm tell <campaign> The door opens.   post to the players' story feed
+  dm character show <campaign> <id>
+  dm validate                       check all the data
+Run "dm -h" for every command, or "dm <command> -h" for one."""
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if not argv:
+        print(COMMON)
+        return 0
     args = build().parse_args(argv)
     try:
         return args.fn(args) or 0

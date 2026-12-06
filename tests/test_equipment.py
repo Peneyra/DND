@@ -221,7 +221,7 @@ def test_dm_weapon_attack_form(table):
     next(b for b in at.button if b.label == "Attack with weapon").click()
     at.run()
     assert not at.exception, at.exception
-    assert any("Longsword:" in m.value for m in (*at.success, *at.error))
+    assert any("Longsword:" in m.value for m in (*at.success, *at.error, *at.toast))
     at.toggle(key="invt-thym").set_value(True).run()
     assert not at.exception, at.exception
     assert any("Purse" in m.value for m in at.markdown)

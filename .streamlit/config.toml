@@ -1,0 +1,6 @@
+# Used when Streamlit is started from this folder. `dm app` passes the same settings.
+[client]
+toolbarMode = "viewer"   # hides the developer "Deploy" button and menu from players
+
+[browser]
+gatherUsageStats = false

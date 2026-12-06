@@ -52,8 +52,43 @@ def act(fn, *args, ok: str | None = None, **kwargs):
 
 
 def show_flash(box) -> None:
+    """Successes fade as toasts; errors and warnings stay until the next action."""
     for kind, text in st.session_state.pop("flash", []):
-        getattr(box, kind)(text)
+        if kind in ("success", "info"):
+            st.toast(text, icon="✅" if kind == "success" else "ℹ️")
+        else:
+            getattr(box, kind)(text)
+
+
+def confirm_button(label: str, key: str, question: str, fn, ok: str, where=None, **kw) -> None:
+    """A button that asks "are you sure?" inline before doing something that can't be undone."""
+    where = where or st
+    if st.session_state.get("confirm") != key:
+        if where.button(label, key=key, **kw):
+            st.session_state["confirm"] = key
+            st.rerun()
+        return
+    where.warning(question)
+    a, b = where.columns(2)
+    if a.button(f"Yes, {label[0].lower() + label[1:]}", key=f"{key}-yes", type="primary"):
+        st.session_state.pop("confirm", None)
+        act(fn, ok=ok)
+    if b.button("Cancel", key=f"{key}-no"):
+        st.session_state.pop("confirm", None)
+        st.rerun()
+
+
+def flag_label(flag: str) -> str:
+    return flag.replace("_", " ").capitalize()
+
+
+def local_time(iso: str) -> str:
+    from datetime import datetime
+    try:
+        return datetime.fromisoformat(iso).astimezone().strftime("%-I:%M %p") if os.name != "nt" else \
+            datetime.fromisoformat(iso).astimezone().strftime("%#I:%M %p")
+    except ValueError:
+        return iso[11:16]
 
 
 def check_options() -> list[str]:
@@ -76,13 +111,16 @@ with st.sidebar:
     cid = st.selectbox("Campaign", campaigns, key="campaign",
                        format_func=lambda c: f"{c} · live" if c in live else c) if campaigns else None
 
-    with st.expander("New campaign"):
-        new_id = st.text_input("ID", placeholder="thursday-group")
-        new_dm = st.text_input("DM", value="Aevix")
-        if st.button("Create campaign"):
+    made = st.session_state.get("campaigns_made", 0)  # a new key closes and clears the box after each create
+    with st.expander("New campaign", expanded=not campaigns, key=f"newcamp-{made}"):
+        new_id = st.text_input("Name", placeholder="thursday-group", key=f"newcamp-id-{made}",
+                               help="Lowercase letters, numbers and dashes")
+        new_dm = st.text_input("DM", value="Aevix", key=f"newcamp-dm-{made}")
+        if st.button("Create campaign", key=f"newcamp-go-{made}"):
             def _create():
-                repo.new_campaign(new_id, "table", new_dm)
-                st.session_state["pending_campaign"] = new_id
+                repo.new_campaign(new_id.strip().lower(), "table", new_dm)
+                st.session_state["pending_campaign"] = new_id.strip().lower()
+                st.session_state["campaigns_made"] = made + 1
             act(_create, ok=f"Created {new_id}")
 
     if cid:
@@ -90,9 +128,13 @@ with st.sidebar:
         st.header("Session")
         current = session.current()
         if current:
-            st.success(f"Session {current} open · seed `{session.seed(current)}`")
-            if st.button("End session", type="primary"):
-                act(lambda: session.end(), ok="Session closed. Summary and lore delta written in the campaign folder.")
+            started = local_time(session.events(current)[0]["t"])
+            st.success(f"**Session {current}** · started {started}")
+            st.caption(f"Dice seed {session.seed(current)} (the same seed gives the same rolls)")
+            confirm_button("End session", "end-session",
+                           f"End session {current}? Rolling stops, and the summary and lore delta files are written.",
+                           lambda: session.end(), "Session closed. Summary and lore delta written in the campaign folder.",
+                           type="primary")
         else:
             seed = st.text_input("Seed (optional)", help="Leave blank for a random seed. Same seed, same rolls.")
             if st.button("Start session", type="primary"):
@@ -100,8 +142,23 @@ with st.sidebar:
 
         if os.environ.get("DM_PLAYER_URL"):
             st.header("Players")
-            st.code(os.environ["DM_PLAYER_URL"], language=None)
-            st.caption("Players open this on their phones, on the same Wi-Fi.")
+            url = os.environ["DM_PLAYER_URL"]
+            st.code(url, language=None)
+            try:
+                import io
+                import segno
+                buf = io.BytesIO()
+                segno.make(url).save(buf, kind="png", scale=5, border=2)
+                st.image(buf.getvalue(), caption="Scan with a phone camera", width=160)
+            except ImportError:
+                pass
+            from dmkit.presence import who_is_here
+            here = who_is_here(repo, cid)
+            if here:
+                st.caption("Connected: " + ", ".join(here))
+            else:
+                st.caption("No player screens connected yet. Players open the link on their phones, on the same "
+                           "Wi-Fi. If phones can't reach it, allow Python through Windows Firewall.")
 
         st.header("Dice")
         with st.form("dice", clear_on_submit=False):
@@ -116,7 +173,13 @@ st.title("DM view")
 # If they moved, Streamlit would treat them as new and snap back to the first tab.
 top = st.container()
 show_flash(top)
+from dmkit.paths import code_changed_since_start
+if code_changed_since_start():
+    top.info("The code on disk changed since the app started (a git pull?). Restart `dm app` to use it.")
 if not cid:
+    st.markdown("### Start here\n1. **Name a campaign** in the sidebar under *New campaign* and click Create.\n"
+                "2. **Start a session** in the sidebar.\n3. **Share the player link** (or QR code) in the sidebar "
+                "so players can build characters on their phones.")
     st.stop()
 
 camp = repo.campaign(cid)
@@ -127,7 +190,7 @@ if not open_session:
 
 story = Story(repo, cid)
 tab_story, tab_scen, tab_combat, tab_party, tab_npcs, tab_log = st.tabs(
-    ["Story", "Scenarios", "Combat", "Party", "NPCs", "Log"])
+    ["Story", "Scenarios", "Combat", "Party", "NPCs", "Log"], key="dm-tab")
 
 # ---------- story: what the players see ----------
 with tab_story:
@@ -142,35 +205,44 @@ with tab_story:
         st.markdown("**Players see** (newest first)")
     for e in reversed(posted):
         s1, s2 = st.columns([8, 1])
-        s1.markdown(f"`{e['t'][11:19]}` {e['text']}")
-        if s2.button("Retract", key=f"retract-{e['id']}"):
-            act(story.retract, e["id"], ok="Retracted. Players no longer see it.")
+        s1.markdown(f"`{local_time(e['t'])}` {e['text']}")
+        confirm_button("Retract", f"retract-{e['id']}", "Take this off every player's screen?",
+                       lambda i=e["id"]: story.retract(i), "Retracted. Players no longer see it.", where=s2)
     if open_session and not posted:
         st.info("Nothing told yet this session.")
 
 # ---------- scenarios ----------
 with tab_scen:
     progress = camp.get("scenarios") or {}
+    import re as _re
     for sid, sc in repo.scenarios().items():
         status = (progress.get(str(sid)) or {}).get("status", "not_started")
+        if status == "not_started":  # one line with the button in view, nothing to open first
+            n1, n2 = st.columns([4, 1], vertical_alignment="center")
+            n1.markdown(f"**Scenario {sid}: {sc['title']}** · not started")
+            if n2.button("Start scenario", key=f"start-{sid}", disabled=not open_session):
+                act(scen.start_scenario, repo, cid, sid, ok=f"Scenario {sid} active")
+            continue
         with st.expander(f"Scenario {sid}: {sc['title']} · {status.replace('_', ' ')}", expanded=status == "active"):
             if sc.get("background"):
                 bg = sc["background"]
-                st.caption(" ".join(bg) if isinstance(bg, list) else bg)
-            if status == "not_started":
-                if st.button("Start scenario", key=f"start-{sid}", disabled=not open_session):
-                    act(scen.start_scenario, repo, cid, sid, ok=f"Scenario {sid} active")
-                continue
+                bg = " ".join(bg) if isinstance(bg, list) else str(bg)
+                bg = _re.sub(r"\s*\(see [\w/.\-]+\.ya?ml\)", "", bg)  # repo paths mean nothing at the table
+                sentences = _re.split(r"(?<=[.!?]) (?=[A-Z])", bg)
+                for i in range(0, len(sentences), 3):
+                    st.caption(" ".join(sentences[i:i + 3]))
             tasks = {t["taskId"]: t for t in sc["tasks"]}
             for v in scen.task_views(repo, cid, sid):
                 t = tasks[v.task]
                 icon = {"complete": "✅", "ready": "🟢", "blocked": "🔒", "needs_dm_check": "❔"}[v.status]
                 st.markdown(f"**{icon} Task {v.task}** · {v.status.replace('_', ' ')}")
                 if v.status == "blocked":
-                    st.caption("Waiting on: " + ", ".join(f"`{m}`" for m in v.missing))
+                    st.caption("Waiting on: " + ", ".join(flag_label(m) for m in v.missing),
+                               help="Flags: " + ", ".join(v.missing))
                 if v.conditions and v.status != "complete":
                     st.caption(f"Trigger: {v.conditions}")
-                with st.popover("Read task", use_container_width=False):
+                # a toggle, not a popover: a popover stayed open after a push and covered the other tabs
+                if st.toggle("Read task", key=f"read-{sid}-{v.task}"):
                     ci = t.get("completionInstructions") or {}
                     for part, heading in (("events", "Events"), ("results", "Results")):
                         paras = task_paragraphs(t, part)
@@ -191,26 +263,28 @@ with tab_scen:
                                          help="Push this paragraph to players, word for word"):
                                 act(story.post_task, sid, v.task, part, i, ok="Pushed to players")
                 if v.status in ("ready", "needs_dm_check") and status == "active":
-                    if st.button(f"Complete task {v.task}", key=f"done-{sid}-{v.task}", disabled=not open_session):
-                        act(scen.complete_task, repo, cid, sid, v.task,
-                            ok=f"Task {v.task} complete" + (f", sets {t.get('sets')}" if t.get("sets") else ""))
+                    sets = ", ".join(flag_label(f) for f in t.get("sets") or [])
+                    confirm_button(f"Complete task {v.task}", f"done-{sid}-{v.task}",
+                                   f"Mark task {v.task} complete?" + (f" This sets: {sets}." if sets else ""),
+                                   lambda sid=sid, tk=v.task: scen.complete_task(repo, cid, sid, tk),
+                                   f"Task {v.task} complete" + (f". Set: {sets}" if sets else ""), disabled=not open_session)
             for f in sc.get("dm_flags", []):
                 have = f["flag"] in (camp.get("flags") or [])
-                st.markdown(f"**DM flag** `{f['flag']}` {'✅' if have else ''}")
+                st.markdown(f"**DM flag:** {flag_label(f['flag'])} {'✅' if have else ''}", help=f["flag"])
                 st.caption(f["when"])
-                if not have and st.button(f"Set {f['flag']}", key=f"dmflag-{sid}-{f['flag']}", disabled=not open_session):
+                if not have and st.button(f"Set: {flag_label(f['flag'])}", key=f"dmflag-{sid}-{f['flag']}", disabled=not open_session):
                     act(scen.set_flag, repo, cid, f["flag"], ok=f"Set {f['flag']}")
 
     st.subheader("Flags")
     flags = camp.get("flags") or []
-    st.write(" ".join(f"`{f}`" for f in flags) or "None set")
+    st.write(", ".join(flag_label(f) for f in flags) or "None set")
     c1, c2 = st.columns([3, 1])
     new_flag = c1.text_input("Flag", key="newflag", label_visibility="collapsed", placeholder="flag_name")
     if c2.button("Set flag", disabled=not open_session or not new_flag):
         act(scen.set_flag, repo, cid, new_flag.strip(), ok=f"Set {new_flag}")
     if flags:
         c3, c4 = st.columns([3, 1])
-        drop = c3.selectbox("Clear flag", flags, label_visibility="collapsed")
+        drop = c3.selectbox("Clear flag", flags, label_visibility="collapsed", format_func=flag_label)
         if c4.button("Clear", disabled=not open_session):
             act(scen.set_flag, repo, cid, drop, False, ok=f"Cleared {drop}")
 
@@ -453,20 +527,9 @@ with tab_log:
                 act(session.log, {"type": "ruling", "text": text}, ok="Ruling logged")
             if l2.form_submit_button("Log note") and text:
                 act(session.log, {"type": "note", "text": text}, ok="Note logged")
+        from dmkit.session import describe
         events = session.events()
-        for e in reversed(events[-40:]):
-            kind = e["type"]
-            if kind == "roll":
-                line = f"🎲 {e.get('who') or ''} {e['expr']} = **{e['total']}**" + (f" · {e['reason']}" if e.get("reason") else "")
-            elif kind in ("ruling", "note"):
-                line = f"📝 {kind}: {e['text']}"
-            elif kind == "story":
-                line = f"📣 told players [{e['id']}]: {e['text']}"
-            elif kind == "story_retract":
-                line = f"↩ retracted post [{e['id']}]"
-            else:
-                detail = {k: v for k, v in e.items() if k not in ("t", "type")}
-                line = f"· {kind.replace('_', ' ')} {detail if detail else ''}"
-            st.markdown(f"`{e['t'][11:19]}` {line}")
+        for e in reversed(events[-60:]):
+            st.markdown(f"`{local_time(e['t'])}` {describe(e)}")
     else:
         st.info("Start a session to see its log.")

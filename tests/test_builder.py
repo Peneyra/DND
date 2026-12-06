@@ -52,7 +52,7 @@ def test_dwarf_cleric_numbers():
     s["picks"]["class-equip-1"] = ["chain mail"]
     sheet = RULES.build(s)
     assert sheet["abilities"]["con"] == 16 and sheet["abilities"]["wis"] == 11   # +2 CON, +1 WIS
-    assert sheet["hp"]["max"] == 8 + 3                                           # d8 max + CON mod
+    assert sheet["hp"]["max"] == 8 + 3 + 1                                       # d8 max + CON mod + Dwarven Toughness
     assert sheet["ac"] == 16 + 2                                                 # chain mail + shield
     assert sheet["speed"] == 25
     assert set(sheet["proficiencies"]["saves"]) == {"wis", "cha"}

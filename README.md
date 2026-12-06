@@ -21,6 +21,20 @@ rules/phb/      Player's Handbook races, classes, backgrounds and equipment used
 legacy/         Original ChatGPT-era files and the old Streamlit app, kept for reference
 ```
 
+## Starting a game (Windows)
+
+Double-click **Start DND.bat** in this folder. It gets the latest code, checks the install, starts both views and opens the DM view. Players scan the QR code in the DM sidebar (or the terminal) with their phone camera. Keep the black window open while you play; close it to stop.
+
+### Something's wrong
+
+| You see | Do this |
+|---|---|
+| `No module named 'dmkit'` when you run `dm` | The install points at an old folder. In this folder run `py -m pip install -e ".[app]"` (Start DND.bat does this for you). |
+| `dm` isn't recognized | Use `py -m dmkit.cli` instead of `dm`, or run Start DND.bat. |
+| The window says you started it as administrator | Close it and double-click normally. |
+| Phones can't open the player link | Same Wi-Fi as the computer? Allow Python through Windows Firewall when Windows asks. |
+| "The code on disk changed" in the DM view | Close the window and start again. |
+
 ## The DM view (browser)
 
 ```

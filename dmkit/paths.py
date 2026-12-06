@@ -25,3 +25,17 @@ class Paths:
 
     def campaign(self, cid: str) -> Path:
         return self.campaigns / cid
+
+
+# When this process started, so the app can tell that a git pull changed the code under it.
+import time as _time
+_STARTED = _time.time()
+
+
+def code_changed_since_start() -> bool:
+    root = Path(__file__).resolve().parent.parent
+    try:
+        newest = max(p.stat().st_mtime for d in ("dmkit", "app") for p in (root / d).glob("*.py"))
+    except ValueError:
+        return False
+    return newest > _STARTED + 2
