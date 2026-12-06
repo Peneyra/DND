@@ -290,3 +290,85 @@ class Characters:
         state = "dead" if ds["fail"] >= 3 else "stable" if ds["success"] >= 3 else f"{ds['success']} saved, {ds['fail']} failed"
         self._log({"type": "death_save", "character": char_id, "roll": n, "success": ds["success"], "fail": ds["fail"]})
         return r, state
+
+    # ---------- spells (UX review) ----------
+    def slots(self, char_id: str) -> dict[int, tuple[int, int]]:
+        """{slot level: (total, used)}."""
+        from .spells import slot_totals
+        c = self.get(char_id)
+        used = {int(k): v for k, v in (c.get("slots_used") or {}).items()}
+        return {lv: (n, min(n, used.get(lv, 0))) for lv, n in slot_totals(c.get("class"), c.get("level", 1)).items()}
+
+    def use_slot(self, char_id: str, level: int, delta: int = 1) -> dict:
+        """Spend (delta 1) or get back (delta -1) a spell slot."""
+        totals = self.slots(char_id)
+        if level not in totals:
+            raise ValueError(f"no level {level} spell slots")
+        total, used = totals[level]
+        if delta > 0 and used >= total:
+            raise ValueError(f"no level {level} slots left")
+        c = self.get(char_id)
+        su = {str(k): v for k, v in (c.get("slots_used") or {}).items()}
+        su[str(level)] = max(0, min(total, used + delta))
+        c["slots_used"] = {k: v for k, v in su.items() if v}
+        self.save(c)
+        self._log({"type": "slot", "character": char_id, "level": level, "delta": delta})
+        return c["slots_used"]
+
+    def cast(self, char_id: str, name: str, slot: int | None = None, ritual: bool = False) -> list[str]:
+        """Cast a known spell: spends a slot (not for cantrips or rituals), rolls the attack,
+        damage or healing, and notes concentration. Returns lines describing what happened."""
+        from .spells import casting_numbers, cantrip_dice, clean_name, spell
+        c = self.get(char_id)
+        known = {clean_name(s).lower(): s for s in c.get("spells") or []}
+        if clean_name(name).lower() not in known:
+            raise ValueError(f"{c['name']} doesn't know {name}")
+        sp = spell(self.repo.paths.root, name)
+        if sp is None:
+            raise ValueError(f"no details for {name} yet")
+        nums = casting_numbers(c) or {"mod": 0, "dc": 10, "attack": 2}
+        lines = []
+        if sp["level"] > 0 and not ritual:
+            lvl = slot or min((lv for lv, (t, u) in self.slots(char_id).items() if lv >= sp["level"] and u < t),
+                              default=None)
+            if lvl is None:
+                raise ValueError(f"no spell slots left for {sp['name']}")
+            if lvl < sp["level"]:
+                raise ValueError(f"{sp['name']} needs a level {sp['level']} slot or higher")
+            self.use_slot(char_id, lvl)
+            lines.append(f"used a level {lvl} slot")
+        elif ritual and not sp.get("ritual"):
+            raise ValueError(f"{sp['name']} isn't a ritual")
+        session = Session(self.repo, self.cid)
+        who = c["name"]
+        if sp.get("attack"):
+            r = session.roll(f"d20{nums['attack']:+d}", who=who, reason=f"{sp['name']} spell attack")
+            lines.append(f"spell attack {r}")
+        if sp.get("save"):
+            lines.append(f"targets make a {sp['save'].upper()} save against DC {nums['dc']}")
+        dmg = sp.get("damage")
+        if dmg and dmg not in ("0", "5") and "x(" not in dmg:
+            expr = cantrip_dice(dmg, c.get("level", 1)) if sp["level"] == 0 else dmg
+            d = session.roll(expr, who=who, reason=f"{sp['name']} damage")
+            lines.append(f"damage {d} {sp.get('damage_type', '')}".rstrip())
+        elif dmg and "x(" in dmg:  # magic missile: three darts
+            for i in range(3):
+                d = session.roll("1d4+1", who=who, reason=f"{sp['name']} dart {i + 1}")
+                lines.append(f"dart {i + 1}: {d.total}")
+        if sp.get("heal"):
+            expr = sp["heal"] + (f"{nums['mod']:+d}" if "+" not in sp["heal"] else "")
+            h = session.roll(expr, who=who, reason=f"{sp['name']} healing")
+            lines.append(f"heals {h}")
+        if sp.get("concentration"):
+            prev = c.get("concentrating")
+            c = self.get(char_id)
+            c["concentrating"] = sp["name"]
+            self.save(c)
+            lines.append("concentrating" + (f" (ends {prev})" if prev and prev != sp["name"] else ""))
+        self._log({"type": "cast", "character": char_id, "spell": sp["name"], "slot": slot})
+        return lines or ["cast"]
+
+    def end_concentration(self, char_id: str) -> None:
+        c = self.get(char_id)
+        c.pop("concentrating", None)
+        self.save(c)

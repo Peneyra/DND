@@ -391,6 +391,12 @@ def cmd_money(args) -> int:
     return 0
 
 
+def cmd_cast(args) -> int:
+    for line in Characters(_repo(args), args.campaign).cast(args.char, " ".join(args.spell), args.slot, args.ritual):
+        print(line)
+    return 0
+
+
 def cmd_deathsave(args) -> int:
     r, state = Characters(_repo(args), args.campaign).death_save(args.char)
     print(f"{r} · {state}")
@@ -582,6 +588,14 @@ def build() -> argparse.ArgumentParser:
     en.add_argument("--ac", type=int)
     en.add_argument("--dex", type=int, default=10, help="DEX score for custom combatants")
     en.set_defaults(fn=cmd_encounter)
+
+    ca = sub.add_parser("cast", help="cast a spell a character knows: spends a slot, rolls attack and damage")
+    ca.add_argument("campaign")
+    ca.add_argument("char")
+    ca.add_argument("spell", nargs="+")
+    ca.add_argument("--slot", type=int, help="slot level (default: the lowest that works)")
+    ca.add_argument("--ritual", action="store_true", help="cast as a ritual, without a slot")
+    ca.set_defaults(fn=cmd_cast)
 
     dsv = sub.add_parser("deathsave", help="roll a death save for a character at 0 HP")
     dsv.add_argument("campaign")

@@ -187,6 +187,12 @@ def describe(e: dict) -> str:
             from .equipment import show_cp
             return f"{who} paid {show_cp(e['spent_cp'])}" + (f" ({e['reason']})" if e.get("reason") else "")
         return f"{who} received " + ", ".join(f"{n} {c}" for c, n in (e.get("delta") or {}).items())
+    if t == "cast":
+        return f"✨ {who} cast {e['spell']}" + (f" (level {e['slot']} slot)" if e.get("slot") else "")
+    if t == "slot":
+        return f"{who} {'used' if e['delta'] > 0 else 'got back'} a level {e['level']} slot"
+    if t == "death_save":
+        return f"{who} death save: rolled {e['roll']} ({e['success']} saved, {e['fail']} failed)"
     if t == "ac":
         return f"{who}'s AC is now {e['ac']}"
     detail = ", ".join(f"{k} {v}" for k, v in e.items() if k not in ("t", "type"))

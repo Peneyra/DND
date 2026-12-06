@@ -251,9 +251,9 @@ with st.expander("Abilities and skills"):
 with st.expander("Inventory"):
     inventory_ui.inventory(repo, cid, char_id, "pinv")
 if c.get("spells"):
-    with st.expander("Spells"):
-        for sp in c["spells"]:
-            st.markdown(f"- {sp}")
+    st.subheader("Spells")
+    import spells_ui  # noqa: E402
+    spells_ui.render(repo, cid, char_id, "psp", open_session)
 if c.get("notes") or c.get("backstory"):
     with st.expander("Notes"):
         if c.get("backstory"):
