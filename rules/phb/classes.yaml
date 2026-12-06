@@ -830,16 +830,13 @@ fighter:
       and in dungeons alike.
   equipment:
   - - chain mail
-    - leather
+    - leather armor + longbow + arrows x20
   - - martial weapon and shield
-    - martial weapon: 2
-    - handaxe: 2
-  - - light crossbow
-    - longbow
+    - martial weapon x2
+  - - light crossbow + bolts x20
+    - handaxe x2
   - - dungeoneer's pack
     - explorer's pack
-  - bolts: 20
-  - arrows: 20
   fighting style:
   - archery
   - defense
@@ -865,7 +862,7 @@ fighter:
   proficiencies:
     armor:
     - light armor
-    - medium aromr
+    - medium armor
     - heavy armor
     - shields
     skills:
@@ -1927,8 +1924,8 @@ wizard:
     - dagger
   - - component pouch
     - arcane focus
-  - - scholars pack
-    - explorers pack
+  - - scholar's pack
+    - explorer's pack
   - spellbook
   hit dice:
     d6: 1

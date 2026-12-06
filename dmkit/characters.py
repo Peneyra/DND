@@ -127,3 +127,124 @@ class Characters:
             session.log({"type": "hp", "character": char_id, "delta": delta,
                          "current": hp["current"], "temp": hp["temp"]})
         return hp
+
+    # ---------- weapons (S30) ----------
+    def _catalog(self):
+        from .equipment import catalog
+        return catalog(str(self.repo.paths.root))
+
+    def attacks(self, char_id: str) -> list[dict]:
+        """Every weapon carried, with attack bonus and damage worked out from the sheet."""
+        return self._catalog().attacks(self.get(char_id))
+
+    def _weapon(self, char_id: str, weapon: str) -> dict:
+        name = self._catalog().canon(weapon)
+        for a in self.attacks(char_id):
+            if a["weapon"] == name:
+                return a
+        raise ValueError(f"{self.get(char_id)['name']} isn't carrying a {weapon}")
+
+    def attack_roll(self, char_id: str, weapon: str, mode: str | None = None):
+        """Roll to hit with a carried weapon. mode: 'adv', 'dis', or None."""
+        a = self._weapon(char_id, weapon)
+        expr = f"d20{a['bonus']:+d}" + (f" {mode}" if mode else "")
+        return Session(self.repo, self.cid).roll(expr, who=self.get(char_id)["name"], reason=f"{a['weapon']} attack")
+
+    def damage_roll(self, char_id: str, weapon: str, crit: bool = False, two_handed: bool = False):
+        from .combat import crit_expr
+        a = self._weapon(char_id, weapon)
+        expr = a["two_handed"] if two_handed and a["two_handed"] else a["damage"]
+        if expr in ("0",):
+            raise ValueError(f"a {a['weapon']} does no damage")
+        expr = crit_expr(expr) if crit else expr
+        why = f"{a['weapon']} damage" + (" (critical)" if crit else "") + (" (two hands)" if two_handed else "")
+        return Session(self.repo, self.cid).roll(expr, who=self.get(char_id)["name"], reason=why)
+
+    # ---------- inventory and money (S30) ----------
+    def _log(self, event: dict) -> None:
+        session = Session(self.repo, self.cid)
+        if session.current() is not None:  # changes between sessions are fine, just not logged
+            session.log(event)
+
+    def give(self, char_id: str, item: str, qty: int = 1, note: str | None = None) -> list[dict]:
+        """Add items. Catalog names are tidied ("Daggers" -> "dagger"); anything else is kept as typed."""
+        from .equipment import entries
+        if qty < 1:
+            raise ValueError("quantity must be at least 1")
+        name = self._catalog().canon(item)
+        if not name:
+            raise ValueError("name the item")
+        char = self.get(char_id)
+        inv = entries(char)
+        for e in inv:
+            if e["item"] == name and e.get("note") == note:
+                e["qty"] += qty
+                break
+        else:
+            inv.append({"item": name, "qty": qty, **({"note": note} if note else {})})
+        char["inventory"] = inv
+        self.save(char)
+        self._log({"type": "item", "character": char_id, "item": name, "delta": qty})
+        return inv
+
+    def take(self, char_id: str, item: str, qty: int = 1) -> list[dict]:
+        """Remove items (used up, lost, sold, given away)."""
+        from .equipment import entries
+        name = self._catalog().canon(item)
+        char = self.get(char_id)
+        inv = entries(char)
+        have = next((e for e in inv if e["item"] == name), None)
+        if have is None:
+            raise ValueError(f"{char['name']} has no {name}")
+        if qty > have["qty"]:
+            raise ValueError(f"{char['name']} has only {have['qty']} {name}")
+        have["qty"] -= qty
+        char["inventory"] = [e for e in inv if e["qty"] > 0]
+        self.save(char)
+        self._log({"type": "item", "character": char_id, "item": name, "delta": -qty})
+        return char["inventory"]
+
+    def earn(self, char_id: str, coins: dict) -> dict:
+        """Add coins, e.g. {"gp": 10, "sp": 5}."""
+        from .equipment import COINS
+        char = self.get(char_id)
+        money = {c: int((char.get("money") or {}).get(c, 0)) for c in COINS}
+        for c, n in coins.items():
+            if c not in COINS or int(n) < 0:
+                raise ValueError(f"coins are {', '.join(COINS)}, in positive amounts")
+            money[c] += int(n)
+        char["money"] = money
+        self.save(char)
+        self._log({"type": "money", "character": char_id, "delta": {c: n for c, n in coins.items() if n}})
+        return money
+
+    def spend(self, char_id: str, cp: int, why: str | None = None) -> dict:
+        """Pay an amount (in copper), making change from bigger coins."""
+        from .equipment import pay
+        char = self.get(char_id)
+        char["money"] = pay(char.get("money") or {}, cp)
+        self.save(char)
+        self._log({"type": "money", "character": char_id, "spent_cp": cp, **({"reason": why} if why else {})})
+        return char["money"]
+
+    def buy(self, char_id: str, item: str, qty: int = 1, price_cp: int | None = None) -> tuple[int, list[dict]]:
+        """Pay the Player's Handbook price (or price_cp for the lot) and add the items."""
+        from .equipment import show_cp
+        cat = self._catalog()
+        if price_cp is None:
+            p = cat.price(item)
+            if p is None:
+                raise ValueError(f"no listed price for {item}; enter a price")
+            cost, per = p
+            price_cp = -(-cost * qty // per)  # round up to the copper
+        self.spend(char_id, price_cp, why=f"bought {item} x{qty} for {show_cp(price_cp)}")
+        return price_cp, self.give(char_id, item, qty)
+
+    def recalc_ac(self, char_id: str) -> int:
+        """Armor class from the armor and shield carried now (after buying or losing armor)."""
+        char = self.get(char_id)
+        from .equipment import entries
+        char["ac"] = self._catalog().armor_class(entries(char), char["abilities"], char.get("class"))
+        self.save(char)
+        self._log({"type": "ac", "character": char_id, "ac": char["ac"]})
+        return char["ac"]

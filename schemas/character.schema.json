@@ -172,7 +172,33 @@
     "inventory": {
       "type": "array",
       "items": {
-        "type": "string"
+        "oneOf": [
+          {
+            "type": "string",
+            "description": "older sheets: 'javelin x4'"
+          },
+          {
+            "type": "object",
+            "required": [
+              "item",
+              "qty"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "item": {
+                "type": "string",
+                "minLength": 1
+              },
+              "qty": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        ]
       }
     },
     "money": {

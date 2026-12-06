@@ -17,7 +17,7 @@ tests/          pytest suite
 tools/          migrate_legacy.py (one-off)
 docs/           canon-model.md, dm-guide.md
 app/            Streamlit DM view, player view, and character builder
-rules/phb/      Player's Handbook races, classes and backgrounds used by the builder
+rules/phb/      Player's Handbook races, classes, backgrounds and equipment used by the builder
 legacy/         Original ChatGPT-era files and the old Streamlit app, kept for reference
 ```
 
@@ -32,8 +32,8 @@ Pick a campaign in the sidebar (it opens on the one with a live session, marked 
 
 - **Story:** post narration to every player's screen, see what they currently see, and retract a post
 - **Scenarios:** start scenarios, read each task, push a task's events or results to players word for word (📣 per paragraph, or all at once), complete ready tasks, set DM flags and other flags
-- **Combat:** start an encounter, add party members, canon NPCs, scenario templates or custom creatures, step through turns, roll attacks, apply damage and conditions
-- **Party:** each character's hit points, armor class and scores, with one-click checks and saves; build new characters from the Player's Handbook, and set the campaign's ability score method
+- **Combat:** a "Weapon attack" form that takes a party member's bonus and damage from their sheet; start an encounter, add party members, canon NPCs, scenario templates or custom creatures, step through turns, roll attacks, apply damage and conditions
+- **Party:** each character's hit points, armor class and scores, with one-click checks and saves; their weapons with attack bonus and damage; inventory and money (add, buy at the listed price, remove, receive and pay coins, recalculate AC after an armor change); build new characters from the Player's Handbook, and set the campaign's ability score method
 - **NPCs:** this campaign's status for each canon NPC
 - **Log:** the session's rolls and events, plus rulings and notes
 
@@ -53,9 +53,9 @@ Players see:
 - the initiative order with whose turn it is, and a "Your turn!" banner
 - the party's rolls
 
-They can roll checks, saves and dice for their own character. The page refreshes every few seconds.
+They can roll checks, saves, weapon attacks and damage, and dice for their own character, and manage their own inventory and coins. The page refreshes every few seconds.
 
-Players don't see scenarios (unless you push a task's text to them), the DM's rolls, monster hit points (only healthy, bloodied, down, dead or fled), or a canon NPC's name until you click "Reveal name" on the Combat tab. They can't change anything except adding their own rolls.
+Players don't see scenarios (unless you push a task's text to them), the DM's rolls, monster hit points (only healthy, bloodied, down, dead or fled), or a canon NPC's name until you click "Reveal name" on the Combat tab. They can't change anything except their own rolls, inventory and coins.
 
 There's no login. Anyone on your Wi-Fi with the link can open any character, which is fine at a home table. Your computer may ask once whether to allow incoming connections for Python; allow it, or phones can't connect.
 
@@ -78,6 +78,8 @@ dm character new thursday brandon --name Brandon --player Sam --class rogue --ra
    --abilities 10,16,12,13,11,14 --hp 9 --ac 14
 dm character show thursday brandon            # modifiers and skill bonuses are computed, not stored
 dm check thursday brandon stealth --adv       # rolls d20 + the sheet's bonus, logged to the session
+dm give thursday brandon "potion of healing" --qty 2     # inventory in play; also take, buy
+dm earn thursday brandon "10 gp"                         # coins; pay makes change from bigger coins
 dm hp thursday brandon -4                     # damage uses temp HP first; healing caps at max
 dm encounter start thursday --name "Ambush"   # combat, all rolls logged and replayable
 dm encounter add thursday pc brandon --init 17           # players can roll their own initiative

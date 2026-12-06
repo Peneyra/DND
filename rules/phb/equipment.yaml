@@ -1,0 +1,208 @@
+# Player's Handbook equipment: weapons, armor, packs, instruments, tools and common gear.
+# Used by the character builder (to turn "any simple weapon" into real choices), by the
+# sheet (attack bonus and damage) and by inventory changes in play (prices).
+# Costs are strings like "15 gp". Weights are pounds.
+
+weapons:
+  # ---- simple melee ----
+  club: {category: simple, type: melee, damage: 1d4, damage_type: bludgeoning, properties: [light], cost: 1 sp, weight: 2}
+  dagger: {category: simple, type: melee, damage: 1d4, damage_type: piercing, properties: [finesse, light, thrown], range: 20/60, cost: 2 gp, weight: 1}
+  greatclub: {category: simple, type: melee, damage: 1d8, damage_type: bludgeoning, properties: [two-handed], cost: 2 sp, weight: 10}
+  handaxe: {category: simple, type: melee, damage: 1d6, damage_type: slashing, properties: [light, thrown], range: 20/60, cost: 5 gp, weight: 2}
+  javelin: {category: simple, type: melee, damage: 1d6, damage_type: piercing, properties: [thrown], range: 30/120, cost: 5 sp, weight: 2}
+  light hammer: {category: simple, type: melee, damage: 1d4, damage_type: bludgeoning, properties: [light, thrown], range: 20/60, cost: 2 gp, weight: 2}
+  mace: {category: simple, type: melee, damage: 1d6, damage_type: bludgeoning, properties: [], cost: 5 gp, weight: 4}
+  quarterstaff: {category: simple, type: melee, damage: 1d6, damage_type: bludgeoning, properties: [versatile], versatile: 1d8, cost: 2 sp, weight: 4}
+  sickle: {category: simple, type: melee, damage: 1d4, damage_type: slashing, properties: [light], cost: 1 gp, weight: 2}
+  spear: {category: simple, type: melee, damage: 1d6, damage_type: piercing, properties: [thrown, versatile], range: 20/60, versatile: 1d8, cost: 1 gp, weight: 3}
+  # ---- simple ranged ----
+  light crossbow: {category: simple, type: ranged, damage: 1d8, damage_type: piercing, properties: [ammunition, loading, two-handed], range: 80/320, cost: 25 gp, weight: 5}
+  dart: {category: simple, type: ranged, damage: 1d4, damage_type: piercing, properties: [finesse, thrown], range: 20/60, cost: 5 cp, weight: 0.25}
+  shortbow: {category: simple, type: ranged, damage: 1d6, damage_type: piercing, properties: [ammunition, two-handed], range: 80/320, cost: 25 gp, weight: 2}
+  sling: {category: simple, type: ranged, damage: 1d4, damage_type: bludgeoning, properties: [ammunition], range: 30/120, cost: 1 sp, weight: 0}
+  # ---- martial melee ----
+  battleaxe: {category: martial, type: melee, damage: 1d8, damage_type: slashing, properties: [versatile], versatile: 1d10, cost: 10 gp, weight: 4}
+  flail: {category: martial, type: melee, damage: 1d8, damage_type: bludgeoning, properties: [], cost: 10 gp, weight: 2}
+  glaive: {category: martial, type: melee, damage: 1d10, damage_type: slashing, properties: [heavy, reach, two-handed], cost: 20 gp, weight: 6}
+  greataxe: {category: martial, type: melee, damage: 1d12, damage_type: slashing, properties: [heavy, two-handed], cost: 30 gp, weight: 7}
+  greatsword: {category: martial, type: melee, damage: 2d6, damage_type: slashing, properties: [heavy, two-handed], cost: 50 gp, weight: 6}
+  halberd: {category: martial, type: melee, damage: 1d10, damage_type: slashing, properties: [heavy, reach, two-handed], cost: 20 gp, weight: 6}
+  lance: {category: martial, type: melee, damage: 1d12, damage_type: piercing, properties: [reach, special], cost: 10 gp, weight: 6}
+  longsword: {category: martial, type: melee, damage: 1d8, damage_type: slashing, properties: [versatile], versatile: 1d10, cost: 15 gp, weight: 3}
+  maul: {category: martial, type: melee, damage: 2d6, damage_type: bludgeoning, properties: [heavy, two-handed], cost: 10 gp, weight: 10}
+  morningstar: {category: martial, type: melee, damage: 1d8, damage_type: piercing, properties: [], cost: 15 gp, weight: 4}
+  pike: {category: martial, type: melee, damage: 1d10, damage_type: piercing, properties: [heavy, reach, two-handed], cost: 5 gp, weight: 18}
+  rapier: {category: martial, type: melee, damage: 1d8, damage_type: piercing, properties: [finesse], cost: 25 gp, weight: 2}
+  scimitar: {category: martial, type: melee, damage: 1d6, damage_type: slashing, properties: [finesse, light], cost: 25 gp, weight: 3}
+  shortsword: {category: martial, type: melee, damage: 1d6, damage_type: piercing, properties: [finesse, light], cost: 10 gp, weight: 2}
+  trident: {category: martial, type: melee, damage: 1d6, damage_type: piercing, properties: [thrown, versatile], range: 20/60, versatile: 1d8, cost: 5 gp, weight: 4}
+  war pick: {category: martial, type: melee, damage: 1d8, damage_type: piercing, properties: [], cost: 5 gp, weight: 2}
+  warhammer: {category: martial, type: melee, damage: 1d8, damage_type: bludgeoning, properties: [versatile], versatile: 1d10, cost: 15 gp, weight: 2}
+  whip: {category: martial, type: melee, damage: 1d4, damage_type: slashing, properties: [finesse, reach], cost: 2 gp, weight: 3}
+  # ---- martial ranged ----
+  blowgun: {category: martial, type: ranged, damage: "1", damage_type: piercing, properties: [ammunition, loading], range: 25/100, cost: 10 gp, weight: 1}
+  hand crossbow: {category: martial, type: ranged, damage: 1d6, damage_type: piercing, properties: [ammunition, light, loading], range: 30/120, cost: 75 gp, weight: 3}
+  heavy crossbow: {category: martial, type: ranged, damage: 1d10, damage_type: piercing, properties: [ammunition, heavy, loading, two-handed], range: 100/400, cost: 50 gp, weight: 18}
+  longbow: {category: martial, type: ranged, damage: 1d8, damage_type: piercing, properties: [ammunition, heavy, two-handed], range: 150/600, cost: 50 gp, weight: 2}
+  net: {category: martial, type: ranged, damage: "0", damage_type: none, properties: [special, thrown], range: 5/15, cost: 1 gp, weight: 3}
+
+# base AC; dex_max: null = full DEX bonus, 0 = none; str = minimum Strength
+armor:
+  padded armor: {category: light, ac: 11, dex_max: null, stealth: disadvantage, cost: 5 gp, weight: 8}
+  leather armor: {category: light, ac: 11, dex_max: null, cost: 10 gp, weight: 10}
+  studded leather armor: {category: light, ac: 12, dex_max: null, cost: 45 gp, weight: 13}
+  hide armor: {category: medium, ac: 12, dex_max: 2, cost: 10 gp, weight: 12}
+  chain shirt: {category: medium, ac: 13, dex_max: 2, cost: 50 gp, weight: 20}
+  scale mail: {category: medium, ac: 14, dex_max: 2, stealth: disadvantage, cost: 50 gp, weight: 45}
+  breastplate: {category: medium, ac: 14, dex_max: 2, cost: 400 gp, weight: 20}
+  half plate: {category: medium, ac: 15, dex_max: 2, stealth: disadvantage, cost: 750 gp, weight: 40}
+  ring mail: {category: heavy, ac: 14, dex_max: 0, stealth: disadvantage, cost: 30 gp, weight: 40}
+  chain mail: {category: heavy, ac: 16, dex_max: 0, str: 13, stealth: disadvantage, cost: 75 gp, weight: 55}
+  splint armor: {category: heavy, ac: 17, dex_max: 0, str: 15, stealth: disadvantage, cost: 200 gp, weight: 60}
+  plate armor: {category: heavy, ac: 18, dex_max: 0, str: 15, stealth: disadvantage, cost: 1500 gp, weight: 65}
+  shield: {category: shield, ac: 2, cost: 10 gp, weight: 6}
+
+# what's inside each pack; the builder unpacks these into the inventory
+packs:
+  burglar's pack:
+    cost: 16 gp
+    contents: {backpack: 1, "ball bearings (bag of 1,000)": 1, "string (10 feet)": 1, bell: 1, candle: 5, crowbar: 1, hammer: 1, piton: 10, hooded lantern: 1, flask of oil: 2, "rations (1 day)": 5, tinderbox: 1, waterskin: 1, "hempen rope (50 feet)": 1}
+  diplomat's pack:
+    cost: 39 gp
+    contents: {chest: 1, case for maps and scrolls: 2, fine clothes: 1, bottle of ink: 1, ink pen: 1, lamp: 1, flask of oil: 2, sheet of paper: 5, vial of perfume: 1, sealing wax: 1, soap: 1}
+  dungeoneer's pack:
+    cost: 12 gp
+    contents: {backpack: 1, crowbar: 1, hammer: 1, piton: 10, torch: 10, tinderbox: 1, "rations (1 day)": 10, waterskin: 1, "hempen rope (50 feet)": 1}
+  entertainer's pack:
+    cost: 40 gp
+    contents: {backpack: 1, bedroll: 1, costume: 2, candle: 5, "rations (1 day)": 5, waterskin: 1, disguise kit: 1}
+  explorer's pack:
+    cost: 10 gp
+    contents: {backpack: 1, bedroll: 1, mess kit: 1, tinderbox: 1, torch: 10, "rations (1 day)": 10, waterskin: 1, "hempen rope (50 feet)": 1}
+  priest's pack:
+    cost: 19 gp
+    contents: {backpack: 1, blanket: 1, candle: 10, tinderbox: 1, alms box: 1, block of incense: 2, censer: 1, vestments: 1, "rations (1 day)": 2, waterskin: 1}
+  scholar's pack:
+    cost: 40 gp
+    contents: {backpack: 1, book of lore: 1, bottle of ink: 1, ink pen: 1, sheet of parchment: 10, little bag of sand: 1, small knife: 1}
+
+instruments:
+  bagpipes: {cost: 30 gp}
+  drum: {cost: 6 gp}
+  dulcimer: {cost: 25 gp}
+  flute: {cost: 2 gp}
+  lute: {cost: 35 gp}
+  lyre: {cost: 30 gp}
+  horn: {cost: 3 gp}
+  pan flute: {cost: 12 gp}
+  shawm: {cost: 2 gp}
+  viol: {cost: 30 gp}
+
+artisan's tools:
+  alchemist's supplies: {cost: 50 gp}
+  brewer's supplies: {cost: 20 gp}
+  calligrapher's supplies: {cost: 10 gp}
+  carpenter's tools: {cost: 8 gp}
+  cartographer's tools: {cost: 15 gp}
+  cobbler's tools: {cost: 5 gp}
+  cook's utensils: {cost: 1 gp}
+  glassblower's tools: {cost: 30 gp}
+  jeweler's tools: {cost: 25 gp}
+  leatherworker's tools: {cost: 5 gp}
+  mason's tools: {cost: 10 gp}
+  painter's supplies: {cost: 10 gp}
+  potter's tools: {cost: 10 gp}
+  smith's tools: {cost: 20 gp}
+  tinker's tools: {cost: 50 gp}
+  weaver's tools: {cost: 1 gp}
+  woodcarver's tools: {cost: 1 gp}
+
+# common gear with a price, for buying in play (anything else can be added with a price typed in)
+gear:
+  arrow: {cost: 1 gp, per: 20}
+  crossbow bolt: {cost: 1 gp, per: 20}
+  sling bullet: {cost: 4 cp, per: 20}
+  blowgun needle: {cost: 1 gp, per: 50}
+  arcane focus: {cost: 10 gp}
+  druidic focus: {cost: 1 gp}
+  holy symbol: {cost: 5 gp}
+  component pouch: {cost: 25 gp}
+  spellbook: {cost: 50 gp}
+  thieves' tools: {cost: 25 gp}
+  disguise kit: {cost: 25 gp}
+  forgery kit: {cost: 15 gp}
+  herbalism kit: {cost: 5 gp}
+  healer's kit: {cost: 5 gp}
+  poisoner's kit: {cost: 50 gp}
+  navigator's tools: {cost: 25 gp}
+  potion of healing: {cost: 50 gp}
+  antitoxin (vial): {cost: 50 gp}
+  backpack: {cost: 2 gp}
+  bedroll: {cost: 1 gp}
+  blanket: {cost: 5 sp}
+  "ball bearings (bag of 1,000)": {cost: 1 gp}
+  bell: {cost: 1 gp}
+  book of lore: {cost: 25 gp}
+  bottle of ink: {cost: 10 gp}
+  candle: {cost: 1 cp}
+  case for maps and scrolls: {cost: 1 gp}
+  chain (10 feet): {cost: 5 gp}
+  chest: {cost: 5 gp}
+  climber's kit: {cost: 25 gp}
+  common clothes: {cost: 5 sp}
+  costume: {cost: 5 gp}
+  crowbar: {cost: 2 gp}
+  fine clothes: {cost: 15 gp}
+  fishing tackle: {cost: 1 gp}
+  flask of oil: {cost: 1 sp}
+  grappling hook: {cost: 2 gp}
+  hammer: {cost: 1 gp}
+  "hempen rope (50 feet)": {cost: 1 gp}
+  "silk rope (50 feet)": {cost: 10 gp}
+  hooded lantern: {cost: 5 gp}
+  bullseye lantern: {cost: 10 gp}
+  hunting trap: {cost: 5 gp}
+  ink pen: {cost: 2 cp}
+  lamp: {cost: 5 sp}
+  lock: {cost: 10 gp}
+  manacles: {cost: 2 gp}
+  mess kit: {cost: 2 sp}
+  sheet of paper: {cost: 2 sp}
+  sheet of parchment: {cost: 1 sp}
+  vial of perfume: {cost: 5 gp}
+  piton: {cost: 5 cp}
+  pouch: {cost: 5 sp}
+  "rations (1 day)": {cost: 5 sp}
+  sealing wax: {cost: 5 sp}
+  shovel: {cost: 2 gp}
+  signal whistle: {cost: 5 cp}
+  soap: {cost: 2 cp}
+  spyglass: {cost: 1000 gp}
+  tent: {cost: 2 gp}
+  tinderbox: {cost: 5 sp}
+  torch: {cost: 1 cp}
+  traveler's clothes: {cost: 2 gp}
+  vestments: {cost: 1 gp}
+  waterskin: {cost: 2 sp}
+  whetstone: {cost: 1 cp}
+  dice set: {cost: 1 sp}
+  playing card set: {cost: 5 sp}
+
+# names in the class and background data that mean a catalog item
+aliases:
+  daggers: dagger
+  darts: dart
+  javelins: javelin
+  handaxes: handaxe
+  shortswords: shortsword
+  leather: leather armor
+  wooden shield: shield
+  arrows: arrow
+  bolts: crossbow bolt
+  padded: padded armor
+  studded leather: studded leather armor
+  hide: hide armor
+  splint: splint armor
+  plate: plate armor
+  50 feet of silk rope: "silk rope (50 feet)"
+  belaying pin (club): club

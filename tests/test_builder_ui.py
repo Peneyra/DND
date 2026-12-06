@@ -5,7 +5,7 @@ import pytest
 
 st_testing = pytest.importorskip("streamlit.testing.v1")
 from dmkit import cli  # noqa: E402
-from dmkit.builder import Rules  # noqa: E402
+from dmkit.builder import slug, Rules  # noqa: E402
 from dmkit.characters import Characters  # noqa: E402
 from dmkit.data import Repo  # noqa: E402
 from test_builder import auto_picks  # noqa: E402
@@ -33,14 +33,20 @@ def fill(at, key, race, cls, bg, name, player=None):
             at.multiselect(key=f"{key}-{sig}-{ch.id}").set_value(picks[ch.id])
     at.run()
     scores = rules.final_scores(race, PB, picks.get("ability-bonus"))
+    parent = {}
     for ch in rules.choices(race, cls, bg, scores):
-        if ch.kind == "ability":
-            continue
-        if ch.count == 1:
-            at.selectbox(key=f"{key}-{sig}-{ch.id}").set_value(picks[ch.id][0])
-        else:
-            at.multiselect(key=f"{key}-{sig}-{ch.id}-{ch.count}").set_value(picks[ch.id])
-    at.run()
+        for sub in rules.subchoices(ch, picks[ch.id][0]) if ch.kind == "equipment" else []:
+            parent[sub.id] = slug(picks[ch.id][0])
+    for second in (False, True):  # set parent picks first; then the picks they open appear
+        for ch in rules.choices(race, cls, bg, scores, picks):
+            if ch.kind == "ability" or (ch.id in parent) != second:
+                continue
+            wkey = f"{key}-{sig}-{ch.id}" + (f"-{parent[ch.id]}" if ch.id in parent else "")
+            if ch.count == 1:
+                at.selectbox(key=wkey).set_value(picks[ch.id][0])
+            else:
+                at.multiselect(key=f"{wkey}-{ch.count}").set_value(picks[ch.id])
+        at.run()
     assert not at.exception, at.exception
 
 
