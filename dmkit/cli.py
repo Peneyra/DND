@@ -12,6 +12,11 @@ Examples
   dm npc chat kaelthorn dead --notes "Fell in the duel"
   dm ruling chat "Ruled the crates count as half cover"
   dm note chat "Party owes Corbin 5 gp"
+  dm tell thursday "The lamps gutter as the door swings open."
+  dm tell thursday --scenario 0 --task 1            # every events paragraph, verbatim
+  dm tell thursday --scenario 0 --task 1 --part results --line 0
+  dm story thursday                                 # what players see
+  dm story thursday --retract 2
   dm session end chat
   dm session replay chat 1
   dm lore apply chat 0001
@@ -46,6 +51,7 @@ from .combat import CombatError, Encounter
 from .characters import Characters, check_bonus, modifier, proficiency_bonus, SKILLS
 from .data import Repo
 from .session import Session, SessionError
+from .story import PARTS, Story
 
 
 def _repo(_args) -> Repo:
@@ -129,6 +135,35 @@ def cmd_log(kind):
         print(f"{kind} logged")
         return 0
     return run
+
+
+def cmd_tell(args) -> int:
+    story = Story(_repo(args), args.campaign)
+    if args.task is not None:
+        if args.scenario is None:
+            raise ValueError("--task needs --scenario")
+        posts = story.post_task(args.scenario, args.task, args.part, args.line)
+    elif args.text:
+        posts = [story.post(args.text)]
+    else:
+        raise ValueError("give text to tell, or --scenario and --task")
+    for e in posts:
+        print(f"told [{e['id']}] {e['text']}")
+    return 0
+
+
+def cmd_story(args) -> int:
+    story = Story(_repo(args), args.campaign)
+    if args.retract is not None:
+        story.retract(args.retract)
+        print(f"retracted [{args.retract}]")
+        return 0
+    entries = story.entries()
+    for e in entries:
+        print(f"[{e['id']}] {e['text']}")
+    if not entries:
+        print("nothing told yet this session")
+    return 0
 
 
 def cmd_lore(args) -> int:
@@ -401,6 +436,20 @@ def build() -> argparse.ArgumentParser:
         x.add_argument("campaign")
         x.add_argument("text")
         x.set_defaults(fn=cmd_log(kind))
+
+    te = sub.add_parser("tell", help="post to the players' story feed: your own text, or a task's text verbatim")
+    te.add_argument("campaign")
+    te.add_argument("text", nargs="?")
+    te.add_argument("--scenario", type=int)
+    te.add_argument("--task", type=int)
+    te.add_argument("--part", choices=PARTS, default="events")
+    te.add_argument("--line", type=int, help="post one paragraph (0-based) instead of all")
+    te.set_defaults(fn=cmd_tell)
+
+    so = sub.add_parser("story", help="show what players see in the story feed, or retract a post")
+    so.add_argument("campaign")
+    so.add_argument("--retract", type=int, metavar="ID")
+    so.set_defaults(fn=cmd_story)
 
     ch = sub.add_parser("character", help="create, list, or show player characters")
     ch.add_argument("action", choices=["new", "list", "show"])

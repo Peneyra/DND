@@ -28,9 +28,10 @@ pip install -e ".[app]"
 dm app                    # opens http://localhost:8501
 ```
 
-Pick a campaign in the sidebar, start a session, and run the game from five tabs:
+Pick a campaign in the sidebar, start a session, and run the game from six tabs:
 
-- **Scenarios:** start scenarios, read each task, complete ready tasks, set DM flags and other flags
+- **Story:** post narration to every player's screen, see what they currently see, and retract a post
+- **Scenarios:** start scenarios, read each task, push a task's events or results to players word for word (📣 per paragraph, or all at once), complete ready tasks, set DM flags and other flags
 - **Combat:** start an encounter, add party members, canon NPCs, scenario templates or custom creatures, step through turns, roll attacks, apply damage and conditions
 - **Party:** each character's hit points, armor class and scores, with one-click checks and saves; build new characters from the Player's Handbook, and set the campaign's ability score method
 - **NPCs:** this campaign's status for each canon NPC
@@ -47,13 +48,14 @@ dm app --players
 This starts the DM view on `localhost:8501` (your computer only) and the player view on port 8502 of your home network. The terminal and the DM view's sidebar both show the link, like `http://192.168.1.20:8502`. Players open it on a phone on the same Wi-Fi, pick their character once, and can bookmark the page.
 
 Players see:
+- the story you've posted, newest on top
 - their own sheet: hit points, armor class, proficiency, abilities, skills, saves, inventory, spells and notes
 - the initiative order with whose turn it is, and a "Your turn!" banner
 - the party's rolls
 
 They can roll checks, saves and dice for their own character. The page refreshes every few seconds.
 
-Players don't see scenarios, the DM's rolls, monster hit points (only healthy, bloodied, down, dead or fled), or a canon NPC's name until you click "Reveal name" on the Combat tab. They can't change anything except adding their own rolls.
+Players don't see scenarios (unless you push a task's text to them), the DM's rolls, monster hit points (only healthy, bloodied, down, dead or fled), or a canon NPC's name until you click "Reveal name" on the Combat tab. They can't change anything except adding their own rolls.
 
 There's no login. Anyone on your Wi-Fi with the link can open any character, which is fine at a home table. Your computer may ask once whether to allow incoming connections for Python; allow it, or phones can't connect.
 
@@ -69,6 +71,9 @@ dm scenario status thursday 1                 # which tasks are ready, blocked, 
 dm roll thursday "d20+5 adv" --who Brandon --why "Stealth"
 dm task complete thursday 1 0                 # records progress and sets the task's flags
 dm flag thursday warehouse_located
+dm tell thursday "Rain hammers the shutters."           # post to the players' story feed
+dm tell thursday --scenario 0 --task 1                  # a task's events, word for word
+dm story thursday                                       # what players see; --retract ID to pull one
 dm character new thursday brandon --name Brandon --player Sam --class rogue --race human \
    --abilities 10,16,12,13,11,14 --hp 9 --ac 14
 dm character show thursday brandon            # modifiers and skill bonuses are computed, not stored

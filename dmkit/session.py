@@ -116,9 +116,12 @@ class Session:
         tasks = [e for e in ev if e["type"] == "task_complete"]
         rulings = [e for e in ev if e["type"] == "ruling"]
         notes = [e for e in ev if e["type"] == "note"]
+        gone = {e["id"] for e in ev if e["type"] == "story_retract"}
+        told = [e for e in ev if e["type"] == "story" and e["id"] not in gone]
         lines = [f"# Session {n} ({self.cid})", "", "## What happened", "", "_Write the story here._", "",
                  "## Tasks completed"]
         lines += [f"- Scenario {e['scenario']} task {e['task']}" for e in tasks] or ["- none"]
+        lines += ["", "## Told to the table"] + ([f"- {e['text']}" for e in told] or ["- none"])
         lines += ["", "## Rulings"] + ([f"- {e['text']}" for e in rulings] or ["- none"])
         lines += ["", "## Notes"] + ([f"- {e['text']}" for e in notes] or ["- none"])
         lines += ["", "## Open threads", "", "- ", ""]

@@ -1,7 +1,7 @@
 """Player view: a phone-sized page for one character.
 
 Served on the home network by `dm app --players`. Players see their own sheet, the
-public side of the initiative order, and the party's rolls. They can roll checks,
+story the DM has posted, the public side of the initiative order, and the party's rolls. They can roll checks,
 saves and dice for their own character. They can't see scenarios, the DM's rolls,
 monster hit points or unrevealed NPC names, and they can't change anything else.
 """
@@ -22,6 +22,7 @@ from dmkit.combat import Encounter  # noqa: E402
 from dmkit.data import Repo  # noqa: E402
 from dmkit.paths import Paths  # noqa: E402
 from dmkit.session import Session  # noqa: E402
+from dmkit.story import Story  # noqa: E402
 
 REFRESH_SECONDS = 3
 
@@ -103,6 +104,25 @@ def live_initiative():
             st.markdown(line)
 
 
+STORY_SHOWN = 4
+
+
+@st.fragment(run_every=REFRESH_SECONDS)
+def live_story():
+    posts = Story(repo, cid).entries()
+    if not posts:
+        return
+    st.subheader("📜 Story")
+    newest, *older = list(reversed(posts))
+    st.info(newest["text"])
+    for e in older[:STORY_SHOWN - 1]:
+        st.markdown(e["text"])
+    if len(older) >= STORY_SHOWN:
+        with st.expander(f"Earlier ({len(older) - STORY_SHOWN + 1})"):
+            for e in older[STORY_SHOWN - 1:]:
+                st.markdown(e["text"])
+
+
 @st.fragment(run_every=REFRESH_SECONDS)
 def live_rolls():
     if session.current() is None:
@@ -121,6 +141,7 @@ for kind, text in st.session_state.pop("flash", []):
     getattr(st, kind)(text)
 
 live_sheet()
+live_story()
 live_initiative()
 
 # ---------- rolling ----------
