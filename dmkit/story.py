@@ -54,16 +54,31 @@ class Story:
         self.cid = cid
         self.session = Session(repo, cid)
 
-    def post(self, text: str, source: dict | None = None) -> dict:
+    def post(self, text: str, source: dict | None = None, options: list[str] | None = None,
+             rolls: list[dict] | None = None) -> dict:
+        """Post to the table. options are suggested actions players can pick; rolls ask a
+        character for a roll, like {"char": "dalsam", "check": "perception"} (see dmkit.moves)."""
         text = (text or "").strip()
         if not text:
             raise ValueError("Nothing to tell the table")
+        options = [o.strip() for o in options or [] if o and o.strip()]
+        if rolls:
+            from .characters import Characters
+            ids = Characters(self.repo, self.cid).ids()
+            for r in rolls:
+                if r.get("char") not in ids or not r.get("check"):
+                    raise ValueError(f"roll request needs a character in this campaign and a check: {r}")
         n = self.session._require_open()
         with file_lock(self.session.lock):  # taking the next id and appending must be one step
             sid = sum(1 for e in self.session.events(n) if e["type"] == "story")
             event = {"type": "story", "id": sid, "text": text}
             if source:
                 event["source"] = source
+            if options:
+                event["options"] = options
+            if rolls:
+                event["rolls"] = [{"char": r["char"], "check": r["check"], **({"mode": r["mode"]} if r.get("mode") else {})}
+                                  for r in rolls]
             return self.session._append(n, event, locked=True)
 
     def post_task(self, scenario_id: int, task_id: int, part: str = "events",

@@ -159,6 +159,12 @@ def describe(e: dict) -> str:
         return f"📝 {t.capitalize()}: {e['text']}"
     if t == "story":
         return f"📣 Told the table: {e['text']}"
+    if t == "move":
+        return f"🗳 {e['name']} {'commits' if e.get('commit') else 'suggests'}: {e['text']}"
+    if t == "move_undo":
+        return f"↩ {e['name']} undid the commit"
+    if t == "dm_wake":
+        return "⏰ The DM was woken up"
     if t == "story_retract":
         return f"↩ Took story post {e['id']} off the players' screens"
     if t == "session_start":
