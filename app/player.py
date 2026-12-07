@@ -329,12 +329,16 @@ def live_moves():
     choices = p["options"] + [other]
     if mine and mine["text"] not in p["options"]:
         st.session_state.setdefault(f"mv-text-{pid}", mine["text"])
-    pick = st.radio("What do you do?", choices, key=f"mv-pick-{pid}",
-                    index=(p["options"].index(mine["text"]) if mine and mine["text"] in p["options"]
-                           else len(choices) - 1 if mine or not p["options"] else None))
+    if p["options"]:
+        pick = st.radio("What do you do?", choices, key=f"mv-pick-{pid}",
+                        index=(p["options"].index(mine["text"]) if mine and mine["text"] in p["options"]
+                               else len(choices) - 1 if mine else None))
+    else:  # no suggested actions on this post: just the box
+        pick = other
     text = pick
     if pick == other:
-        text = st.text_input("Your move", key=f"mv-text-{pid}", placeholder="I check the booth for my pack")
+        text = st.text_input("What do you do?" if not p["options"] else "Your move", key=f"mv-text-{pid}",
+                             placeholder="I check the booth for my pack")
     row = st.container(horizontal=True, key=f"mv-row-{pid}")
     with row:
         for commit, label in ((False, "Suggest"), (True, "Commit")):
