@@ -149,3 +149,17 @@ def test_dm_view_shows_moves(table):
     assert not at_.exception, at_.exception
     text = "\n".join(m.value for m in at_.markdown) + "\n".join(c.value for c in at_.caption)
     assert "Player moves" in text and "Icarum suggested: Follow the fiddler" in text
+
+
+def test_post_without_options_shows_just_a_box(table):
+    st_testing = pytest.importorskip("streamlit.testing.v1")
+    Story(Repo(), "t").post("Rain on the shutters.")
+    at_ = st_testing.AppTest.from_file(os.path.join(os.path.dirname(__file__), "..", "app", "player.py"),
+                                       default_timeout=30)
+    at_.query_params.update({"campaign": "t", "char": "dalsam", "seat": "s1"})
+    at_.run()
+    pid = moves.prompt(Repo(), "t")["id"]
+    assert not [r for r in at_.radio if r.key == f"mv-pick-{pid}"]
+    at_.text_input(key=f"mv-text-{pid}").set_value("I listen at the door").run()
+    next(b for b in at_.button if b.key == f"mv-suggest-{pid}").click().run()
+    assert moves.status(Repo(), "t")["moves"][0]["text"] == "I listen at the door"
