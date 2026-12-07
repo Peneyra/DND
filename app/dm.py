@@ -255,14 +255,47 @@ story = Story(repo, cid)
 tab_story, tab_scen, tab_combat, tab_party, tab_npcs, tab_log = st.tabs(
     ["Story", "Scenarios", "Combat", "Party", "NPCs", "Log"], key="dm-tab")
 
+@st.fragment(run_every=2)
+def player_moves():
+    """What the players want to do about the newest post, and where the DM's clock stands."""
+    from dmkit import moves as mv
+    stt = mv.status(repo, cid)
+    if stt.get("prompt") is None:
+        return
+    with st.container(border=True):
+        mins, secs = divmod(stt["elapsed"], 60)
+        head = {"act": "✅ Ready for the DM", "wait": "⏳ Waiting", "standby": "💤 Standby"}[stt["decision"]]
+        st.markdown(f"**Player moves** · {head} · {stt['reason']} · {mins}:{secs:02d} since the post")
+        counts = {}
+        for m in stt["moves"]:
+            counts[m["text"]] = counts.get(m["text"], 0) + 1
+        for o in stt["prompt"]["options"]:
+            st.markdown(f"- {o} · **{counts.pop(o, 0)}**")
+        for text, n in counts.items():
+            st.markdown(f"- *{text}* (typed) · **{n}**")
+        for m in stt["moves"]:
+            st.caption(f"{m['name']} {'committed' if m['commit'] else 'suggested'}: {m['text']}"
+                       + (f" (commit undone by {m['undone_by']})" if m.get("undone_by") else ""))
+        if stt["waiting_on"]:
+            names = [Characters(repo, cid).get(c)["name"] for c in stt["waiting_on"]]
+            st.caption("No move yet: " + ", ".join(names))
+        for c, r in stt["rolled"].items():
+            st.caption(f"🎲 {Characters(repo, cid).get(c)['name']} rolled **{r['total']}** ({r['reason']})")
+
+
 # ---------- story: what the players see ----------
 with tab_story:
     st.caption("Everything posted here shows up at the top of every player's screen within a few seconds. "
                "Push a task's text word for word from Read task on the Scenarios tab, or write your own.")
+    if open_session:
+        player_moves()
     with st.form("tell", clear_on_submit=True):
         told = st.text_area("Tell the table", placeholder="The lamps gutter as the door swings open...")
+        opts = st.text_area("Suggested actions (optional, one per line)", height=80,
+                            placeholder="Order the stew\nFollow the fiddler",
+                            help="Players see these as choices, plus a box to type their own")
         if st.form_submit_button("📣 Post to players", type="primary", disabled=not open_session):
-            act(story.post, told, ok="Posted to players")
+            act(story.post, told, options=opts.splitlines(), ok="Posted to players")
     posted = story.entries()
     if posted:
         st.markdown("**Players see** (newest first)")

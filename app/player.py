@@ -270,15 +270,100 @@ STORY_SHOWN = 4
 
 
 @st.fragment(run_every=REFRESH_SECONDS)
-def live_story():
+def live_newest():
     posts = Story(repo, cid).entries()
     if not posts:
         st.caption("Nothing from the DM yet. The story shows up here as it happens.")
         return
     st.session_state["seen-story"] = posts[-1]["id"]
-    newest, *older = list(reversed(posts))
     with st.container(border=True):
-        st.markdown(newest["text"])
+        st.markdown(posts[-1]["text"])
+
+
+@st.fragment(run_every=1)  # every second, so a 3-second undo window is usable
+def live_moves():
+    """Answer the newest post: pick a suggested action or type one, then Suggest or Commit."""
+    from dmkit import moves as mv
+    from dmkit.wording import check_name
+    if session.current() is None:
+        return
+    stt = mv.status(repo, cid)
+    p = stt.get("prompt")
+    if p is None:
+        return
+    pid = p["id"]
+    me = chars.get(char_id)
+    for i, r in enumerate(p["rolls"]):
+        if r["char"] == char_id and char_id not in stt["rolled"]:
+            label = check_name(r["check"]) + {"adv": " with advantage", "dis": " with disadvantage"}.get(r.get("mode"), "")
+            if st.button(f"🎲 The DM asks for a {label}", key=f"mv-roll-{pid}-{i}", type="primary",
+                         use_container_width=True):
+                try:
+                    flash("success", say(check_name(r["check"]), chars.check(char_id, r["check"], r.get("mode"))[0]))
+                except Exception as e:
+                    flash("error", str(e))
+                st.rerun(scope="app")
+    pend = stt.get("pending_commit")
+    if pend:
+        u1, u2 = st.columns([3, 1], vertical_alignment="center")
+        u1.warning(f"**{pend['name']}** committed: {pend['text']}")
+        if u2.button(f"Undo ({max(0, int(pend['seconds_left']))}s)", key=f"mv-undo-{pid}", use_container_width=True):
+            try:
+                mv.undo(repo, cid, char_id)
+            except Exception as e:
+                flash("error", str(e))
+            st.rerun(scope="app")
+    elif stt.get("committed"):
+        st.success(f"**{stt['committed']['name']}** committed: {stt['committed']['text']}. The DM is on it.")
+        return
+    if stt["decision"] == "standby":
+        st.info("💤 The DM has stepped away. Wake them with a message in the chat; they'll act on the moves below.")
+    for m in stt["moves"]:
+        if m["char"] != char_id:
+            st.caption(f"{m['name']} {'committed' if m['commit'] else 'suggests'}: {m['text']}")
+    if char_id not in stt["in_play"] and Encounter(repo, cid).active():
+        st.caption("Not your turn yet.")
+        return
+    mine = next((m for m in stt["moves"] if m["char"] == char_id), None)
+    other = "Something else…"
+    choices = p["options"] + [other]
+    if mine and mine["text"] not in p["options"]:
+        st.session_state.setdefault(f"mv-text-{pid}", mine["text"])
+    pick = st.radio("What do you do?", choices, key=f"mv-pick-{pid}",
+                    index=(p["options"].index(mine["text"]) if mine and mine["text"] in p["options"]
+                           else len(choices) - 1 if mine or not p["options"] else None))
+    text = pick
+    if pick == other:
+        text = st.text_input("Your move", key=f"mv-text-{pid}", placeholder="I check the booth for my pack")
+    row = st.container(horizontal=True, key=f"mv-row-{pid}")
+    with row:
+        for commit, label in ((False, "Suggest"), (True, "Commit")):
+            if st.button(label, key=f"mv-{'commit' if commit else 'suggest'}-{pid}",
+                         type="primary" if commit else "secondary", disabled=not text or text == other,
+                         help="Decides for the whole party after a 3-second undo" if commit
+                         else "Shows the table and the DM what you'd like to do"):
+                try:
+                    mv.suggest(repo, cid, char_id, text, commit=commit)
+                except Exception as e:
+                    flash("error", str(e))
+                st.rerun(scope="app")
+    if mine:
+        st.caption(f"You {'committed' if mine['commit'] else 'suggested'}: {mine['text']}. You can change it until the DM answers.")
+    if stt["decision"] == "wait" and not pend:
+        if stt["stage"] == "reading":
+            left = max(0, mv.READING - stt["elapsed"])
+            st.caption(f"Reading time. The DM answers in about {left // 60 + 1} min once everyone's in, or right away on a commit.")
+        elif stt["waiting_on"]:
+            names = [chars.get(c)["name"] for c in stt["waiting_on"]]
+            st.caption("Waiting on " + ", ".join(names) + ".")
+    elif stt["decision"] == "act":
+        st.caption("Everyone's in. The DM is on it.")
+
+
+@st.fragment(run_every=REFRESH_SECONDS)
+def live_older():
+    posts = Story(repo, cid).entries()
+    older = list(reversed(posts))[1:]
     for e in older[:STORY_SHOWN - 1]:
         st.markdown(e["text"])
         st.divider()
@@ -497,7 +582,9 @@ def table_screen() -> None:
 
 if screen == "story":
     live_fight()
-    live_story()
+    live_newest()
+    live_moves()
+    live_older()
 elif screen == "roll":
     roll_screen()
 else:

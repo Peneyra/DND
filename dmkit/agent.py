@@ -5,13 +5,18 @@
 
 Reads:
     GET  /state?campaign=<id>&since=<n>   everything the DM needs, as JSON (events after index n)
+    GET  /wait?campaign=<id>&timeout=35   blocks until the DM should act (or the timeout), then
+                                          returns the player moves and what to do: wait, act or standby
     GET  /help                            the command list and examples
 Writes:
     POST /do   {"campaign": "<id>", "do": [...], "state": true}
 
 Each item in "do" is one of:
     "roll {c} d20+3 --who Guard --why perception"   any `dm` command line ({c} = the campaign)
-    {"tell": "Narration, word for word.\\n\\nNew paragraphs are kept."}
+    {"tell": "Narration, word for word.\\n\\nNew paragraphs are kept.",
+     "options": ["Order the stew", "Follow the fiddler"],          # buttons on the players' consoles
+     "rolls": [{"char": "dalsam", "check": "perception"}]}       # a roll button for that character
+    {"wake": true}        # after standby: restart the clock, then act on the moves that are in
     {"roll": "d20+3", "who": "Guard", "why": "perception"}
 
 Writes are refused for a campaign in human mode (`dm campaign mode <id> ai` switches it).
@@ -32,6 +37,7 @@ from .combat import Encounter
 from .characters import Characters, passive
 from .data import Repo
 from .presence import who_is_here
+from .moves import next_check, status as moves_status, wake
 from .scenario import task_views
 from .session import Session, describe
 from .story import Story
@@ -93,7 +99,24 @@ def state(repo: Repo, cid: str, since: int = 0) -> dict:
         "story": [{"id": e["id"], "text": e["text"]} for e in Story(repo, cid).entries()[-3:]] if n is not None else [],
         "events": [{"i": i, "type": e["type"], "text": describe(e)} for i, e in enumerate(events) if i >= since],
         "next": len(events),
+        "moves": moves_status(repo, cid) if n is not None else None,
     }
+
+
+WAIT_CAP = 40  # one browser call can last about 45 seconds
+
+
+def wait(repo: Repo, cid: str, timeout: float = 35, tick: float = 1.0) -> dict:
+    """Hold until the DM should act or stand by, or until the timeout; then say which.
+
+    The clock lives here, not in the chat: the chat just calls /wait again on "wait"."""
+    import time
+    deadline = time.monotonic() + max(0.0, min(timeout, WAIT_CAP))
+    while True:
+        st = moves_status(repo, cid)
+        if st["decision"] != "wait" or time.monotonic() >= deadline:
+            return st | {"check_again_in": next_check(st)}
+        time.sleep(tick)
 
 
 def run_cli(line: str) -> dict:
@@ -123,8 +146,11 @@ def run_item(repo: Repo, cid: str | None, item) -> dict:
         return {"cmd": item, "ok": False, "out": "need a command line, or tell/roll with a campaign"}
     try:
         if "tell" in item:
-            e = Story(repo, cid).post(item["tell"])
-            return {"cmd": "tell", "ok": True, "out": f"posted story {e['id']}"}
+            e = Story(repo, cid).post(item["tell"], options=item.get("options"), rolls=item.get("rolls"))
+            return {"cmd": "tell", "ok": True, "out": f"posted story {e['id']}", "text": e["text"]}
+        if item.get("wake"):
+            wake(repo, cid)
+            return {"cmd": "wake", "ok": True, "out": "clock restarted"}
         if "roll" in item:
             r = Session(repo, cid).roll(item["roll"], who=item.get("who"), reason=item.get("why"))
             return {"cmd": f"roll {item['roll']}", "ok": True, "out": str(r), "total": r.total}
@@ -201,6 +227,11 @@ def make_handler(repo: Repo, port: int):
                     return self._send(200, PAGE, "text/html")
                 if u.path == "/help":
                     return self._send(200, help_text())
+                if u.path == "/wait":
+                    cid = q.get("campaign") or default_campaign(repo)
+                    if not cid:
+                        return self._send(400, {"error": "say which campaign: ?campaign=<id>"})
+                    return self._send(200, wait(repo, cid, float(q.get("timeout", 35))))
                 if u.path == "/state":
                     cid = q.get("campaign") or default_campaign(repo)
                     if not cid:

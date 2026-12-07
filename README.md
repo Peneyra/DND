@@ -90,6 +90,12 @@ The endpoint is for this computer only, like the DM view. On a Raspberry Pi, tun
 ssh -L 8501:localhost:8501 -L 8503:localhost:8503 <user>@<pi address>
 ```
 
+### Players answer in the app
+
+Each story post can carry suggested actions and roll requests. Under the newest post, players pick an action or type their own, then press **Suggest** (shows the table and the DM) or **Commit** (decides for the whole party after a 3-second undo that anyone can use). The DM view's Story tab shows everyone's moves and who hasn't answered; a human DM can add suggested actions when posting too.
+
+In AI mode, the endpoint keeps the DM's clock after each post: 4 minutes of reading time (only a commit gets an answer sooner), then it answers as soon as everyone on screen has a move in, and after 20 minutes it stands by until someone wakes it in the chat. `GET /wait` holds for up to 40 seconds and says whether to wait, act or stand by.
+
 The endpoint refuses changes to a campaign in human mode, and never applies lore deltas to canon. The DM view keeps working in AI mode, so you can watch or step in.
 
 ## The DM tool (`dm`)
